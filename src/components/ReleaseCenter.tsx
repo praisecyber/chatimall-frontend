@@ -54,9 +54,9 @@ function ReleaseCenter() {
               Release Center
             </h2>
             <p className="mt-2 max-w-2xl text-xs leading-relaxed text-ink-mute">
-              Push feature changes to the frontend repository, then build and publish the web app, Android
-              APK, and compatible Android live updates. Production can pause for approval once GitHub
-              environment protection is configured.
+              Push feature changes to the frontend repository, then build and publish the web app to
+              Cloudflare, an Android APK, and compatible Android live updates. Production can pause
+              for approval once GitHub environment protection is configured.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -76,19 +76,19 @@ function ReleaseCenter() {
           <article className="rounded-2xl border border-paper-line bg-white p-4 sm:p-5">
             <div className="mb-3 flex items-center gap-2 text-brand-700">
               <Cloud className="h-4 w-4" />
-              <h3 className="text-sm font-bold text-ink">Web app · Vercel</h3>
+              <h3 className="text-sm font-bold text-ink">Web app · Cloudflare Workers</h3>
             </div>
             <p className="text-xs leading-relaxed text-ink-mute">
-              The workflow builds and deploys the production web app after approval. Configure the
-              Vercel project credentials in GitHub Actions before starting a release.
+              The workflow deploys the built web app to the existing chatimall-frontend Worker after
+              approval. Configure the Cloudflare API token and account ID in GitHub Actions.
             </p>
             <a
-              href="https://vercel.com/dashboard"
+              href="https://dash.cloudflare.com/"
               target="_blank"
               rel="noreferrer"
               className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 hover:text-brand-800"
             >
-              Open Vercel dashboard <ExternalLink className="h-3 w-3" />
+              Open Cloudflare dashboard <ExternalLink className="h-3 w-3" />
             </a>
           </article>
 
@@ -157,7 +157,7 @@ function ReleaseCenter() {
           </h3>
           <ul className="mt-3 space-y-2 text-xs leading-relaxed text-amber-950/80">
             <li>
-              Add the required GitHub Actions secrets: Vercel project credentials, Capgo API token,
+              Add the required GitHub Actions secrets: Cloudflare API token and account ID, Capgo API token,
               a fine-grained release token for <code className="font-mono">praisecyber/chatimall</code>,
               production API URL, and Android signing keystore/passwords.
             </li>
@@ -207,7 +207,7 @@ function ReleaseCenter() {
 
         <p className="flex items-start gap-2 px-1 text-[11px] leading-relaxed text-ink-mute">
           <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" />
-          Secrets stay in GitHub Actions and Vercel; they are never placed in this browser app. Direct APK
+          Secrets stay in GitHub Actions and Cloudflare; they are never placed in this browser app. Direct APK
           installs still require Android&apos;s install confirmation.
         </p>
       </div>

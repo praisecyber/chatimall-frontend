@@ -103,7 +103,11 @@ jobs:
           fi
 
       - name: Generate Android project
-        run: npx cap add android
+        shell: bash
+        run: |
+          if [[ ! -d android ]]; then
+            npx cap add android
+          fi
 
       - name: Configure production APK signing
         env:
@@ -140,9 +144,46 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  build-windows:
+    name: Build Windows installer
+    runs-on: windows-latest
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      VITE_API_URL: ${{ secrets.VITE_API_URL }}
+      VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Windows installer
+        run: npm run build:windows
+
+      - name: Prepare Windows release artifact
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-package | Out-Null
+          Copy-Item release/Chatimall-Setup.exe release-package/Chatimall-Setup.exe
+
+      - name: Upload Windows release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatimall-windows-${{ inputs.version }}
+          path: release-package/Chatimall-Setup.exe
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
     name: Approve and publish production release
-    needs: build
+    needs: [build, build-windows]
     runs-on: ubuntu-latest
     environment:
       name: production
@@ -164,8 +205,14 @@ jobs:
           name: chatimall-release-${{ inputs.version }}
           path: release-package
 
+      - name: Download Windows installer
+        uses: actions/download-artifact@v4
+        with:
+          name: chatimall-windows-${{ inputs.version }}
+          path: release-package
+
       - name: Install deployment CLIs
-        run: npm install --global vercel@67.0.0 @capgo/cli@8.114.2
+        run: npm install --global wrangler@4.169.1 @capgo/cli@8.114.2
 
       - name: Install project dependencies
         run: npm ci
@@ -173,9 +220,8 @@ jobs:
       - name: Validate publish credentials
         env:
           CAPGO_TOKEN: ${{ secrets.CAPGO_TOKEN }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CHATIMALL_RELEASE_TOKEN: ${{ secrets.CHATIMALL_RELEASE_TOKEN }}
         shell: bash
         run: |
@@ -183,8 +229,8 @@ jobs:
             echo "::error::Set CAPGO_TOKEN in the production GitHub environment."
             exit 1
           }
-          [[ -n "$VERCEL_TOKEN" && -n "$VERCEL_ORG_ID" && -n "$VERCEL_PROJECT_ID" ]] || {
-            echo "::error::Set VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID in the production GitHub environment."
+          [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" ]] || {
+            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the production GitHub environment."
             exit 1
           }
           [[ -n "$CHATIMALL_RELEASE_TOKEN" ]] || {
@@ -203,26 +249,13 @@ jobs:
             exit 1
           fi
 
-      - name: Configure Vercel project
+      - name: Deploy web app to Cloudflare Workers
         env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          mkdir -p .vercel
-          node -e 'require("node:fs").writeFileSync(".vercel/project.json", JSON.stringify({ projectId: process.env.VERCEL_PROJECT_ID, orgId: process.env.VERCEL_ORG_ID }))'
-
-      - name: Pull Vercel production settings
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-
-      - name: Build Vercel production output
-        run: vercel build --prod
-
-      - name: Deploy Vercel production output
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+          cp -R release-package/dist ./dist
+          wrangler deploy --config wrangler.toml
 
       - name: Publish compatible Android live update to Capgo
         env:
@@ -246,7 +279,9 @@ jobs:
           RELEASE_NOTES: ${{ inputs.release_notes }}
         shell: bash
         run: |
-          gh release create "v$RELEASE_VERSION" release-package/Chatimall.apk \
+          gh release create "v$RELEASE_VERSION" \
+            release-package/Chatimall.apk \
+            release-package/Chatimall-Setup.exe \
             --repo praisecyber/chatimall \
             --target main \
             --title "Chatimall v$RELEASE_VERSION" \

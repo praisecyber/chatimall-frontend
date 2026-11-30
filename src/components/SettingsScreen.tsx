@@ -47,10 +47,21 @@ import {
   Download,
   Upload,
   Gift,
+  Copy,
 } from 'lucide-react';
 import type { Chat, SettingsContact, SettingsPreferences, StarredMessageItem, StorageUsage, UserProfile } from '@/types';
 import { secureSetItem } from '@/lib/secure';
-import { listDriveBackups, restoreDriveBackup, uploadDriveBackup } from '@/lib/backup';
+import {
+  createBackupRecoveryKey,
+  getAutomaticBackupStatus,
+  getBackupRecoveryKey,
+  listDriveBackups,
+  recordAutomaticBackupSuccess,
+  restoreDriveBackup,
+  setAutomaticBackupsEnabled,
+  uploadDriveBackup,
+  uploadDriveRecoveryBackup,
+} from '@/lib/backup';
 import type { GoogleDriveBackup } from '@/lib/backup';
 import { getSupporterBadgeUntil, showRewardedInterstitial } from '@/lib/ads';
 
@@ -263,6 +274,13 @@ export default function SettingsScreen({
   const [driveBackups, setDriveBackups] = useState<GoogleDriveBackup[]>([]);
   const [loadingDriveBackups, setLoadingDriveBackups] = useState(false);
   const [backupError, setBackupError] = useState<string | null>(null);
+  const [backupRecoveryKey, setBackupRecoveryKey] = useState<string | null>(null);
+  const [hasBackupRecoveryKey, setHasBackupRecoveryKey] = useState(false);
+  const [automaticBackupsEnabled, setAutomaticBackupsEnabledState] = useState(false);
+  const [lastAutomaticBackup, setLastAutomaticBackup] = useState<number | null>(null);
+  const [automaticBackupError, setAutomaticBackupError] = useState<string | null>(null);
+  const [recoveryKeySaved, setRecoveryKeySaved] = useState(false);
+  const [backupSettingsLoading, setBackupSettingsLoading] = useState(false);
   const [supporterBadgeUntil, setSupporterBadgeUntil] = useState<number | null>(() => getSupporterBadgeUntil());
   const [watchingRewardedAd, setWatchingRewardedAd] = useState(false);
 
@@ -385,7 +403,7 @@ export default function SettingsScreen({
       return;
     }
     if (!restorePassword) {
-      setBackupError('Enter the password used to encrypt this backup.');
+      setBackupError('Enter the backup password or recovery key.');
       return;
     }
     setRestoreBusy(true);
@@ -398,6 +416,93 @@ export default function SettingsScreen({
       setBackupError(error instanceof Error ? error.message : 'Could not restore this backup.');
     } finally {
       setRestoreBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeModal !== 'backup' || !authProfile?.id) return;
+    let active = true;
+    setBackupSettingsLoading(true);
+    void getAutomaticBackupStatus(authProfile.id).then((status) => {
+      if (!active) return;
+      setAutomaticBackupsEnabledState(status.enabled);
+      setLastAutomaticBackup(status.lastSuccess);
+      setHasBackupRecoveryKey(status.hasRecoveryKey);
+      setAutomaticBackupError(status.lastError);
+    }).catch((error) => {
+      if (active) setBackupError(error instanceof Error ? error.message : 'Could not load automatic backup settings.');
+    }).finally(() => {
+      if (active) setBackupSettingsLoading(false);
+    });
+    return () => {
+      active = false;
+      setBackupRecoveryKey(null);
+      setRecoveryKeySaved(false);
+    };
+  }, [activeModal, authProfile?.id]);
+
+  const revealBackupRecoveryKey = async () => {
+    if (!authProfile?.id) return;
+    setBackupError(null);
+    try {
+      const recoveryKey = await getBackupRecoveryKey(authProfile.id) || await createBackupRecoveryKey(authProfile.id);
+      setBackupRecoveryKey(recoveryKey);
+      setHasBackupRecoveryKey(true);
+      setRecoveryKeySaved(false);
+    } catch (error) {
+      setBackupError(error instanceof Error ? error.message : 'Could not access the recovery key.');
+    }
+  };
+
+  const copyBackupRecoveryKey = async () => {
+    if (!backupRecoveryKey) return;
+    try {
+      await navigator.clipboard.writeText(backupRecoveryKey);
+      showToast('Recovery key copied');
+    } catch {
+      setBackupError('Could not copy the recovery key. Select and copy it manually.');
+    }
+  };
+
+  const toggleAutomaticBackups = async () => {
+    if (!authProfile?.id) return;
+    setBackupError(null);
+    setBackupBusy(true);
+    try {
+      const enabled = !automaticBackupsEnabled;
+      if (enabled) {
+        const backup = await uploadDriveRecoveryBackup(authProfile.id, true);
+        await recordAutomaticBackupSuccess(authProfile.id);
+        await setAutomaticBackupsEnabled(authProfile.id, true);
+        setDriveBackups((rows) => [backup, ...rows.filter((row) => row.id !== backup.id)]);
+        setLastAutomaticBackup(Date.now());
+      } else {
+        await setAutomaticBackupsEnabled(authProfile.id, false);
+      }
+      setAutomaticBackupsEnabledState(enabled);
+      showToast(enabled ? 'First backup saved; weekly backups enabled' : 'Automatic backups turned off');
+    } catch (error) {
+      setBackupError(error instanceof Error ? error.message : 'Could not update automatic backup settings.');
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const createRecoveryBackupNow = async () => {
+    if (!authProfile?.id) return;
+    setBackupError(null);
+    setBackupBusy(true);
+    try {
+      const backup = await uploadDriveRecoveryBackup(authProfile.id, true);
+      await recordAutomaticBackupSuccess(authProfile.id);
+      setDriveBackups((rows) => [backup, ...rows.filter((row) => row.id !== backup.id)]);
+      setLastAutomaticBackup(Date.now());
+      setAutomaticBackupError(null);
+      showToast('Encrypted recovery-key backup saved to Google Drive');
+    } catch (error) {
+      setBackupError(error instanceof Error ? error.message : 'Could not create the recovery-key backup.');
+    } finally {
+      setBackupBusy(false);
     }
   };
 
@@ -1403,7 +1508,11 @@ export default function SettingsScreen({
 
       {/* 6. Notifications Modal */}
       {activeModal === 'backup' && (
-        <ModalWrapper title="Chat backup" onClose={() => setActiveModal(null)}>
+        <ModalWrapper title="Chat backup" onClose={() => {
+          setBackupRecoveryKey(null);
+          setRecoveryKeySaved(false);
+          setActiveModal(null);
+        }}>
           <div className="space-y-4">
             <div className="rounded-2xl border border-brand-600/15 bg-brand-600/[0.06] p-4">
               <div className="flex items-start gap-3">
@@ -1461,21 +1570,99 @@ export default function SettingsScreen({
             </div>
 
             <div className="rounded-2xl border border-paper-line bg-white p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h4 className="text-sm font-bold text-ink">Automatic weekly backup</h4>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-mute">
+                    When enabled, Chatimall checks for a backup while this app is open. Your recovery key stays on this device.
+                  </p>
+                </div>
+                <Shield className="h-5 w-5 shrink-0 text-brand-700" />
+              </div>
+              {lastAutomaticBackup && (
+                <p className="mt-3 text-xs text-ink-mute">
+                  Last completed: {new Date(lastAutomaticBackup).toLocaleString()}
+                </p>
+              )}
+              {automaticBackupError && (
+                <p role="status" className="mt-3 text-xs text-rose-600">
+                  The latest automatic attempt needs attention: {automaticBackupError}
+                </p>
+              )}
+              {backupRecoveryKey ? (
+                <div className="mt-3 rounded-xl bg-paper-mist p-3">
+                  <p className="break-all font-mono text-xs leading-relaxed text-ink">{backupRecoveryKey}</p>
+                  <button
+                    type="button"
+                    onClick={() => void copyBackupRecoveryKey()}
+                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-brand-700"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy recovery key
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={backupSettingsLoading}
+                  onClick={() => void revealBackupRecoveryKey()}
+                  className="mt-3 w-full rounded-xl border border-paper-line px-3 py-2.5 text-sm font-bold text-brand-700 disabled:opacity-50"
+                >
+                  {hasBackupRecoveryKey ? 'Show recovery key' : 'Create recovery key'}
+                </button>
+              )}
+              {backupRecoveryKey && !automaticBackupsEnabled && (
+                <label className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-mute">
+                  <input
+                    type="checkbox"
+                    checked={recoveryKeySaved}
+                    onChange={(event) => setRecoveryKeySaved(event.target.checked)}
+                    className="mt-0.5"
+                  />
+                  I have saved this recovery key somewhere safe. I will need it to restore backups on a new device.
+                </label>
+              )}
+              {automaticBackupsEnabled && (
+                <button
+                  type="button"
+                  disabled={backupBusy || restoreBusy}
+                  onClick={() => void createRecoveryBackupNow()}
+                  className="mt-3 w-full rounded-xl border border-paper-line px-4 py-3 text-sm font-bold text-brand-700 disabled:opacity-50"
+                >
+                  {backupBusy ? 'Saving encrypted backup…' : 'Back up now with recovery key'}
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={
+                  backupSettingsLoading
+                  || backupBusy
+                  || restoreBusy
+                  || (!automaticBackupsEnabled && (!hasBackupRecoveryKey || !recoveryKeySaved))
+                }
+                onClick={() => void toggleAutomaticBackups()}
+                className="mt-3 w-full rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
+              >
+                {automaticBackupsEnabled ? 'Turn off automatic backups' : 'Enable weekly backups'}
+              </button>
+            </div>
+
+            <div className="rounded-2xl border border-paper-line bg-white p-4">
               <div className="flex items-center gap-2">
                 <Upload className="h-4 w-4 text-brand-700" />
                 <h4 className="text-sm font-bold text-ink">Restore encryption key</h4>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-ink-mute">
-                Sign in to the same account, find a backup in Google Drive, and enter its password to restore the encryption key on this device.
+                Sign in to the same account, find a backup in Google Drive, and enter its password or recovery key to restore the encryption key on this device.
               </p>
-              <label className="mt-3 block text-xs font-semibold text-ink" htmlFor="restore-backup-password">Backup password</label>
+              <label className="mt-3 block text-xs font-semibold text-ink" htmlFor="restore-backup-password">Backup password or recovery key</label>
               <input
                 id="restore-backup-password"
                 type="password"
                 autoComplete="current-password"
                 value={restorePassword}
                 onChange={(event) => setRestorePassword(event.target.value)}
-                placeholder="Enter the password used for this backup"
+                placeholder="Password or 64-character recovery key"
                 className="mt-1.5 w-full rounded-xl border border-paper-line bg-paper-mist px-3 py-2.5 text-sm outline-none focus:border-brand-500"
               />
               <button
@@ -1506,7 +1693,7 @@ export default function SettingsScreen({
             </div>
 
             <div className="rounded-xl bg-paper-mist p-3 text-xs leading-relaxed text-ink-mute">
-              The backup uses your password and AES-256 encryption before upload. Keep the password safe; Chatimall cannot recover it. Attachments remain in your Chatimall account and are not copied into the backup. Automatic scheduled backups need additional Google authorization setup.
+              Backups are encrypted on this device with AES-256 before upload. Password backups remain supported; automatic backups use a generated recovery key that is never uploaded in plaintext. Keep that key safe because Chatimall cannot recover it. Attachments remain in your Chatimall account and are not copied into the backup.
             </div>
             {backupError && <p role="alert" className="text-sm text-rose-600">{backupError}</p>}
           </div>

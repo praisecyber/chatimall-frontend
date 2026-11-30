@@ -21,6 +21,9 @@ export default function ChatList({ onOpenChat }: ChatListProps) {
   const [phoneInput, setPhoneInput] = useState('');
   const [startError, setStartError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const phoneSearch = /^[+\d\s().-]+$/.test(search.trim());
+  const searchPhone = phoneSearch ? normalizePhone(search) : null;
+  const searchDigits = phoneSearch ? search.replace(/\D/g, '') : '';
 
   const load = useCallback(async () => {
     try {
@@ -52,11 +55,32 @@ export default function ChatList({ onOpenChat }: ChatListProps) {
   const filtered = chatList.filter(
     (c) =>
       c.name.toLowerCase().includes(search.toLowerCase()) ||
-      c.lastMessage.toLowerCase().includes(search.toLowerCase())
+      c.lastMessage.toLowerCase().includes(search.toLowerCase()) ||
+      (!!searchDigits && !!c.phone?.includes(searchDigits))
   );
 
   const pinned = filtered.filter((c) => c.pinned);
   const unpinned = filtered.filter((c) => !c.pinned);
+
+  const beginDirectChat = async (phone: string) => {
+    setStartError(null);
+    setStarting(true);
+    try {
+      const cid = await startDirectChat(phone);
+      const fresh = await fetchChats();
+      setChatList(fresh);
+      const target = fresh.find((c) => c.id === cid);
+      if (!target) throw new Error('Chat was created but could not be loaded. Please try again.');
+      setShowNewChatModal(false);
+      setPhoneInput('');
+      setSearch('');
+      if (target) onOpenChat(target);
+    } catch (err) {
+      setStartError(err instanceof Error ? err.message : 'Could not start the chat');
+    } finally {
+      setStarting(false);
+    }
+  };
 
   const startChat = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,19 +90,7 @@ export default function ChatList({ onOpenChat }: ChatListProps) {
       setStartError('Enter the number with country code, e.g. +15551234567');
       return;
     }
-    setStarting(true);
-    try {
-      const cid = await startDirectChat(normalized);
-      const fresh = await fetchChats();
-      setChatList(fresh);
-      const target = fresh.find((c) => c.id === cid);
-      setShowNewChatModal(false);
-      setPhoneInput('');
-      if (target) onOpenChat(target);
-    } catch (err) {
-      setStartError(err instanceof Error ? err.message : 'Could not start the chat');
-    }
-    setStarting(false);
+    await beginDirectChat(normalized);
   };
 
   return (
@@ -109,9 +121,12 @@ export default function ChatList({ onOpenChat }: ChatListProps) {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-faint" />
           <input
             type="text"
-            placeholder="Search chats..."
+            placeholder="Search chats or phone numbers..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setStartError(null);
+            }}
             className="w-full pl-10 pr-4 py-3 rounded-2xl bg-paper-mist text-sm text-ink placeholder-ink-faint outline-none border border-transparent focus:bg-white focus:border-brand-600/30 transition-colors"
           />
         </div>
@@ -151,11 +166,26 @@ export default function ChatList({ onOpenChat }: ChatListProps) {
         {!loading && filtered.length === 0 && (
           <div className="flex flex-col items-center justify-center pt-16 text-ink-faint text-center px-10">
             <BrandMark size={56} className="mb-4 opacity-90" />
-            <p className="text-sm leading-relaxed">
-              {chatList.length === 0
-                ? 'No chats yet. Tap the pencil button and enter a friend\'s phone number to start one.'
-                : 'No chats found'}
-            </p>
+            {searchPhone ? (
+              <>
+                <p className="text-sm leading-relaxed">No existing chat found for +{searchPhone}.</p>
+                {startError && <p className="mt-2 text-xs text-rose-600">{startError}</p>}
+                <button
+                  type="button"
+                  onClick={() => void beginDirectChat(searchPhone)}
+                  disabled={starting}
+                  className="mt-4 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 px-5 py-3 text-sm font-bold text-white disabled:opacity-50"
+                >
+                  {starting ? 'Starting chat...' : `Start chat with +${searchPhone}`}
+                </button>
+              </>
+            ) : (
+              <p className="text-sm leading-relaxed">
+                {chatList.length === 0
+                  ? 'No chats yet. Tap the pencil button and enter a friend\'s phone number to start one.'
+                  : 'No chats found'}
+              </p>
+            )}
           </div>
         )}
       </div>
