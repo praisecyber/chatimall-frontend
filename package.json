@@ -16,7 +16,7 @@
     "android:open": "cap open android",
     "android:patch": "node scripts/patch-android.mjs",
     "apk:debug": "node scripts/build-apk.mjs",
-    "build:windows": "electron-builder --win nsis --x64"
+    "build:windows": "electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.0.0",
