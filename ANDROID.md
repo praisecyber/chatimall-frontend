@@ -13,9 +13,18 @@ mic/camera/notification permissions, syncs, and runs Gradle. The APK ends up at
 `android/app/build/outputs/apk/debug/app-debug.apk`. Copy it to a phone and install it.
 (`.env` must exist first, because `VITE_API_URL` is baked into the build.)
 The Android build excludes the previously downloaded APK from its own web assets.
-Google Drive chat backups are currently available in the browser version only. The APK needs native Google sign-in/OAuth configuration before it can use Drive backups.
+Google Drive backups are available in the APK after the OAuth setup below.
 
 To work in Android Studio instead: `npm run android:sync` then `npm run android:open`.
+
+## Google Drive backups
+
+1. In the Google Cloud project used for Chatimall, enable the **Google Drive API** and configure the OAuth consent screen. Add test users if the app remains in testing.
+2. Create a **Web application** OAuth client and set its ID as `VITE_GOOGLE_CLIENT_ID` in `.env` before building. Do not add a client secret.
+3. Create an **Android** OAuth client in the same project for package `com.chatimall.app`. Add the SHA-1 fingerprint for every signing key used to install the APK (debug, release, and Play App Signing).
+4. Rebuild the app after setting the client ID. The Android sign-in plugin requests the Drive file scope using the native Google sign-in flow.
+
+In Settings → Chat backup, create and save the generated 64-character recovery key, then enable weekly backups. Enabling performs an initial upload. Later backups are attempted when the app is open and online; they do not run after the app is closed. The recovery key stays on the device and is required to restore automatic backups on a new device. Password-based backups remain available.
 
 ## 2. Test on your phone
 Enable "Install unknown apps" for your file manager/browser, open the APK, sign in.

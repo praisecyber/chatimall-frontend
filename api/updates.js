@@ -1,8 +1,18 @@
 const APP_ID = 'com.chatimall.app';
-const PRODUCTION_ORIGIN = 'https://praisecyber-chatimall-frontend.vercel.app';
-const UPDATE_MANIFEST_URL = `${PRODUCTION_ORIGIN}/updates/latest.json`;
+const PRODUCTION_ORIGIN = 'https://chatimall-frontend.praisecyber2005.workers.dev';
 const VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)(?:\+[0-9A-Za-z.-]+)?$/;
 const CHECKSUM_PATTERN = /^[a-f0-9]{64}$/i;
+
+function jsonResponse(body, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Cache-Control': 'no-store',
+      'Content-Type': 'application/json; charset=utf-8',
+      ...extraHeaders,
+    },
+  });
+}
 
 function parseVersion(version) {
   const match = VERSION_PATTERN.exec(version);
@@ -16,43 +26,31 @@ function compareVersions(left, right) {
   return 0;
 }
 
-function noUpdate(response) {
-  return response.status(200).json({
-    error: 'no_new_version_available',
-    message: 'No new version available',
-  });
-}
-
-export default async function handler(request, response) {
-  response.setHeader('Cache-Control', 'no-store');
-
-  if (request.method !== 'POST') {
-    response.setHeader('Allow', 'POST');
-    return response.status(405).json({ error: 'method_not_allowed' });
+export async function handleUpdateCheck({ method, payload, origin, loadManifest }) {
+  if (method !== 'POST') {
+    return jsonResponse({ error: 'method_not_allowed' }, 405, { Allow: 'POST' });
   }
 
-  const payload = request.body;
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    return response.status(400).json({ error: 'invalid_request' });
+    return jsonResponse({ error: 'invalid_request' }, 400);
   }
 
   if (payload.app_id !== APP_ID || typeof payload.version_name !== 'string') {
-    return noUpdate(response);
+    return jsonResponse({
+      error: 'no_new_version_available',
+      message: 'No new version available',
+    });
   }
 
   let manifest;
   try {
-    const manifestResponse = await fetch(UPDATE_MANIFEST_URL, { cache: 'no-store' });
-    if (!manifestResponse.ok) {
-      throw new Error(`Manifest request returned HTTP ${manifestResponse.status}`);
-    }
-    manifest = await manifestResponse.json();
+    manifest = await loadManifest();
   } catch (error) {
     console.error('Unable to load the self-hosted Android update manifest.', error);
-    return response.status(503).json({
+    return jsonResponse({
       error: 'update_manifest_unavailable',
       message: 'The update service is temporarily unavailable',
-    });
+    }, 503);
   }
 
   if (
@@ -63,22 +61,45 @@ export default async function handler(request, response) {
     !CHECKSUM_PATTERN.test(manifest.checksum)
   ) {
     console.error('The self-hosted Android update manifest is invalid.');
-    return response.status(503).json({
+    return jsonResponse({
       error: 'invalid_update_manifest',
       message: 'The update service is temporarily unavailable',
-    });
+    }, 503);
   }
 
   if (payload.version_name !== 'builtin') {
     const currentVersion = parseVersion(payload.version_name);
     if (!currentVersion || compareVersions(currentVersion, parseVersion(manifest.version)) >= 0) {
-      return noUpdate(response);
+      return jsonResponse({
+        error: 'no_new_version_available',
+        message: 'No new version available',
+      });
     }
   }
 
-  return response.status(200).json({
+  return jsonResponse({
     checksum: manifest.checksum,
-    url: `${PRODUCTION_ORIGIN}/updates/${manifest.version}.zip`,
+    url: new URL(`/updates/${manifest.version}.zip`, origin).href,
     version: manifest.version,
   });
+}
+
+export default async function handler(request, response) {
+  const result = await handleUpdateCheck({
+    method: request.method,
+    payload: request.body,
+    origin: PRODUCTION_ORIGIN,
+    loadManifest: async () => {
+      const manifestResponse = await fetch(`${PRODUCTION_ORIGIN}/updates/latest.json`, { cache: 'no-store' });
+      if (!manifestResponse.ok) {
+        throw new Error(`Manifest request returned HTTP ${manifestResponse.status}`);
+      }
+      return manifestResponse.json();
+    },
+  });
+
+  response.setHeader('Cache-Control', result.headers.get('Cache-Control'));
+  const allowedMethod = result.headers.get('Allow');
+  if (allowedMethod) response.setHeader('Allow', allowedMethod);
+  return response.status(result.status).json(await result.json());
 }

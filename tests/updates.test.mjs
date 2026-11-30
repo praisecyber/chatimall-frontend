@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import updateHandler from '../api/updates.js';
+import worker from '../worker.js';
 
 const validManifest = {
   version: '1.2.3',
@@ -47,7 +48,7 @@ test('returns a checksummed update for a supported older app version', async () 
     assert.equal(response.statusCode, 200);
     assert.deepEqual(response.body, {
       checksum: validManifest.checksum,
-      url: 'https://praisecyber-chatimall-frontend.vercel.app/updates/1.2.3.zip',
+      url: 'https://chatimall-frontend.praisecyber2005.workers.dev/updates/1.2.3.zip',
       version: '1.2.3',
     });
     assert.equal(response.headers['Cache-Control'], 'no-store');
@@ -179,4 +180,51 @@ test('rejects methods other than POST', async () => {
 
   assert.equal(response.statusCode, 405);
   assert.equal(response.headers.Allow, 'POST');
+});
+
+test('serves update checks through the Worker static-assets binding', async () => {
+  const requestedPaths = [];
+  const env = {
+    ASSETS: {
+      async fetch(request) {
+        const path = new URL(request.url).pathname;
+        requestedPaths.push(path);
+        if (path === '/updates/latest.json') {
+          return new Response(JSON.stringify(validManifest), {
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response('asset');
+      },
+    },
+  };
+  const response = await worker.fetch(
+    new Request('https://chatimall-frontend.praisecyber2005.workers.dev/api/updates', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ app_id: 'com.chatimall.app', version_name: '1.2.2' }),
+    }),
+    env
+  );
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    checksum: validManifest.checksum,
+    url: 'https://chatimall-frontend.praisecyber2005.workers.dev/updates/1.2.3.zip',
+    version: '1.2.3',
+  });
+  assert.deepEqual(requestedPaths, ['/updates/latest.json']);
+});
+
+test('passes non-update requests through to static assets', async () => {
+  const request = new Request('https://chatimall-frontend.praisecyber2005.workers.dev/');
+  const assetResponse = new Response('index');
+  const response = await worker.fetch(request, {
+    ASSETS: { fetch: async (assetRequest) => {
+      assert.equal(assetRequest, request);
+      return assetResponse;
+    } },
+  });
+
+  assert.equal(response, assetResponse);
 });

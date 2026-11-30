@@ -687,8 +687,17 @@ export function ProfileSetup({ onComplete }: { onComplete?: () => void }) {
 
 export function FullScreenSpinner() {
   return (
-    <div className="min-h-screen bg-paper-deep flex items-center justify-center">
-      <Loader2 className="w-8 h-8 text-brand-600 animate-spin" />
+    <div role="status" aria-label="Loading Chatimall" className="fixed inset-0 bg-white">
+      <picture className="block h-full w-full">
+        <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 1/1)" srcSet="/splash/splash-dark-wide.png" />
+        <source media="(prefers-color-scheme: dark)" srcSet="/splash/splash-dark.png" />
+        <source media="(min-aspect-ratio: 1/1)" srcSet="/splash/splash-light-wide.png" />
+        <img
+          src="/splash/splash-light.png"
+          alt=""
+          className="block h-full w-full object-cover"
+        />
+      </picture>
     </div>
   );
 }

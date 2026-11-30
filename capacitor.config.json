@@ -12,7 +12,7 @@
     "CapacitorUpdater": {
       "autoUpdate": "atBackground",
       "defaultChannel": "production",
-      "updateUrl": "https://praisecyber-chatimall-frontend.vercel.app/api/updates",
+      "updateUrl": "https://chatimall-frontend.praisecyber2005.workers.dev/api/updates",
       "statsUrl": ""
     },
     "SocialLogin": {
