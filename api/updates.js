@@ -1,5 +1,7 @@
 const APP_ID = 'com.chatimall.app';
-const PRODUCTION_ORIGIN = 'https://chatimall-frontend.praisecyber2005.workers.dev';
+const UPDATE_MANIFEST_URL =
+  'https://github.com/praisecyber/chatimall/releases/latest/download/update-manifest.json';
+const UPDATE_ASSET_PREFIX = 'https://github.com/praisecyber/chatimall/releases/download/';
 const VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)(?:\+[0-9A-Za-z.-]+)?$/;
 const CHECKSUM_PATTERN = /^[a-f0-9]{64}$/i;
 
@@ -26,7 +28,7 @@ function compareVersions(left, right) {
   return 0;
 }
 
-export async function handleUpdateCheck({ method, payload, origin, loadManifest }) {
+export async function handleUpdateCheck({ method, payload, loadManifest }) {
   if (method !== 'POST') {
     return jsonResponse({ error: 'method_not_allowed' }, 405, { Allow: 'POST' });
   }
@@ -46,21 +48,27 @@ export async function handleUpdateCheck({ method, payload, origin, loadManifest 
   try {
     manifest = await loadManifest();
   } catch (error) {
-    console.error('Unable to load the self-hosted Android update manifest.', error);
+    console.error('Unable to load the Android update manifest from GitHub Releases.', error);
     return jsonResponse({
       error: 'update_manifest_unavailable',
       message: 'The update service is temporarily unavailable',
     }, 503);
   }
 
+  const expectedUpdateUrl =
+    typeof manifest?.version === 'string'
+      ? `${UPDATE_ASSET_PREFIX}v${manifest.version}/Chatimall-update.zip`
+      : '';
   if (
     !manifest ||
     typeof manifest.version !== 'string' ||
     !parseVersion(manifest.version) ||
     typeof manifest.checksum !== 'string' ||
-    !CHECKSUM_PATTERN.test(manifest.checksum)
+    !CHECKSUM_PATTERN.test(manifest.checksum) ||
+    typeof manifest.url !== 'string' ||
+    manifest.url !== expectedUpdateUrl
   ) {
-    console.error('The self-hosted Android update manifest is invalid.');
+    console.error('The Android update manifest from GitHub Releases is invalid.');
     return jsonResponse({
       error: 'invalid_update_manifest',
       message: 'The update service is temporarily unavailable',
@@ -79,23 +87,25 @@ export async function handleUpdateCheck({ method, payload, origin, loadManifest 
 
   return jsonResponse({
     checksum: manifest.checksum,
-    url: new URL(`/updates/${manifest.version}.zip`, origin).href,
+    url: manifest.url,
     version: manifest.version,
   });
+}
+
+async function loadLatestManifest() {
+  const manifestResponse = await fetch(UPDATE_MANIFEST_URL, { cache: 'no-store' });
+  if (!manifestResponse.ok) {
+    throw new Error(`Latest release manifest request returned HTTP ${manifestResponse.status}`);
+  }
+
+  return manifestResponse.json();
 }
 
 export default async function handler(request, response) {
   const result = await handleUpdateCheck({
     method: request.method,
     payload: request.body,
-    origin: PRODUCTION_ORIGIN,
-    loadManifest: async () => {
-      const manifestResponse = await fetch(`${PRODUCTION_ORIGIN}/updates/latest.json`, { cache: 'no-store' });
-      if (!manifestResponse.ok) {
-        throw new Error(`Manifest request returned HTTP ${manifestResponse.status}`);
-      }
-      return manifestResponse.json();
-    },
+    loadManifest: loadLatestManifest,
   });
 
   response.setHeader('Cache-Control', result.headers.get('Cache-Control'));

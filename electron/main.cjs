@@ -1,6 +1,6 @@
 const { app, BrowserWindow, shell } = require('electron');
 
-const APP_URL = new URL('https://chatimall-frontend.praisecyber2005.workers.dev/');
+const APP_URL = new URL('https://praisecyber-chatimall-frontend.vercel.app/');
 
 function openExternalUrl(rawUrl) {
   let url;

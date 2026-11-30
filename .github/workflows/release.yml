@@ -159,6 +159,7 @@ jobs:
             writeFileSync("release-package/update-manifest.json", JSON.stringify({
               version: process.env.RELEASE_VERSION,
               checksum,
+              url: `https://github.com/praisecyber/chatimall/releases/download/v${process.env.RELEASE_VERSION}/Chatimall-update.zip`,
             }));
           '
 
@@ -237,23 +238,11 @@ jobs:
           name: chatimall-windows-${{ inputs.version }}
           path: release-package
 
-      - name: Install deployment CLIs
-        run: npm install --global wrangler@4.169.1 @capgo/cli@8.114.2
-
-      - name: Install project dependencies
-        run: npm ci
-
       - name: Validate publish credentials
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CHATIMALL_RELEASE_TOKEN: ${{ secrets.CHATIMALL_RELEASE_TOKEN }}
         shell: bash
         run: |
-          [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" ]] || {
-            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the production GitHub environment."
-            exit 1
-          }
           [[ -n "$CHATIMALL_RELEASE_TOKEN" ]] || {
             echo "::error::Set CHATIMALL_RELEASE_TOKEN in the production GitHub environment."
             exit 1
@@ -270,18 +259,6 @@ jobs:
             exit 1
           fi
 
-      - name: Deploy web app to Cloudflare Workers
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: |
-          cp -R release-package/dist ./dist
-          mkdir -p dist/updates
-          cp release-package/Chatimall-update.zip "dist/updates/$RELEASE_VERSION.zip"
-          cp release-package/update-manifest.json dist/updates/latest.json
-          wrangler deploy --config wrangler.toml
-
       - name: Publish signed APK to GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.CHATIMALL_RELEASE_TOKEN }}
@@ -291,6 +268,8 @@ jobs:
         run: |
           gh release create "v$RELEASE_VERSION" \
             release-package/Chatimall.apk \
+            release-package/Chatimall-update.zip \
+            release-package/update-manifest.json \
             release-package/Chatimall-Setup.exe \
             --repo praisecyber/chatimall \
             --target main \

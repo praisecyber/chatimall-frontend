@@ -1,6 +1,6 @@
 # Chatimall — Frontend
 
-React + TypeScript + Vite frontend for Chatimall. Deploy target: **Cloudflare Workers**. Also builds to Android via Capacitor (see [ANDROID.md](./ANDROID.md)).
+React + TypeScript + Vite frontend for Chatimall. Deploy target: **Vercel**. Also builds to Android via Capacitor (see [ANDROID.md](./ANDROID.md)).
 
 Sibling repos:
 - `chatimall-backend` — Node/Express + MongoDB API server (chats, users, auth, sockets) → Render
@@ -39,17 +39,16 @@ The email code proves access to the email inbox and confirms the account's assoc
 
 If normal sign-in fails, choose **Recover account using this phone**. Chatimall looks up the existing account by phone and sends a recovery code only to its already-verified email. The flow does not reveal whether a number is registered, does not accept a replacement email, and does not create or change account details.
 
-## Deploy → Cloudflare Workers
+## Deploy → Vercel
 
-The production frontend and Android updater endpoint are served by the
-[`chatimall-frontend` Worker](https://chatimall-frontend.praisecyber2005.workers.dev/).
-The Worker configuration is in [wrangler.toml](./wrangler.toml). Set `VITE_API_URL` and
-`VITE_GOOGLE_CLIENT_ID` in the Cloudflare build settings. To deploy manually, build the frontend and run
-`wrangler deploy --config wrangler.toml`.
+Connect `praisecyber/chatimall-frontend` to Vercel and use the Vite project settings in
+[vercel.json](./vercel.json). Set `VITE_API_URL` and `VITE_GOOGLE_CLIENT_ID` in the Vercel project's
+Environment Variables. Vercel automatically builds and deploys commits pushed to the production branch.
+The Android updater endpoint is the Vercel serverless function at `/api/updates`.
 
 The landing page's Android download button and QR code use the latest APK attached to
 [Chatimall GitHub Releases](https://github.com/praisecyber/chatimall/releases/latest), rather than bundling the
-large APK in the Worker assets.
+large APK in the Vercel deployment.
 
 ## Production release workflow
 
@@ -57,8 +56,8 @@ The owner-only Admin Console **Release Center** links to the frontend repository
 `.github/workflows/release.yml`. Push feature changes to `praisecyber/chatimall-frontend`, then run the
 workflow from GitHub Actions. It checks types and lint, builds the web app, a signed Android APK, and
 a checksum-verified updater bundle, then pauses at the protected `production` environment before
-deploying the website and update bundle to Cloudflare Workers and publishing `Chatimall.apk`
-as a new release in `praisecyber/chatimall` (the existing download repository). Render is a separate
+publishing `Chatimall.apk` and the updater bundle as GitHub Release assets in a new release in
+`praisecyber/chatimall` (the existing download repository). Render is a separate
 backend service and is not deployed by this frontend workflow.
 
 Before the first run:
@@ -66,17 +65,16 @@ Before the first run:
 1. Add these repository Actions secrets: `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID`,
    `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_STORE_PASSWORD`, and
    `ANDROID_KEY_PASSWORD`. `ANDROID_GOOGLE_SERVICES_JSON_BASE64` is optional.
-2. Add these secrets to the GitHub `production` environment: `CLOUDFLARE_API_TOKEN`,
-   `CLOUDFLARE_ACCOUNT_ID`, and `CHATIMALL_RELEASE_TOKEN`. The last secret must be a
+2. Add `CHATIMALL_RELEASE_TOKEN` to the GitHub `production` environment. It must be a
    fine-grained token with Contents read/write access only to `praisecyber/chatimall`, so the frontend
    workflow can publish the APK to the repository used by the download page.
 3. Configure the `production` environment to require a reviewer and restrict deployments to the
    production branch. Store the Android signing keystore safely and do not commit it.
 4. Configure `VITE_API_URL` and `VITE_GOOGLE_CLIENT_ID` as repository Actions secrets for release builds
-   and in the Cloudflare build settings for automatic builds.
-5. No Capgo account or API token is required. The Cloudflare Worker serves the update-check endpoint and
-   versioned ZIP bundles alongside the web app; the workflow uses the Capgo CLI only to package compatible
-   web assets. The updater verifies bundle downloads with a SHA-256 checksum.
+   and in Vercel project settings for automatic builds.
+5. No Capgo account or API token is required. The Vercel update-check endpoint reads the latest GitHub
+   Release manifest and returns its versioned ZIP asset. The updater verifies bundle downloads with a
+   SHA-256 checksum.
 
 To encode an Android keystore for the `ANDROID_KEYSTORE_BASE64` secret in PowerShell:
 
@@ -85,11 +83,10 @@ To encode an Android keystore for the `ANDROID_KEYSTORE_BASE64` secret in PowerS
 ```
 
 Self-hosted live updates are limited to web assets compatible with the native code already installed.
-Changes to native code, Capacitor configuration, or plugins still need a signed APK; do not publish an
-OTA bundle that requires a native change. The new APK must be installed once to add/configure the
-updater on existing devices; later compatible web updates can arrive over the air. This avoids
-Capgo's paid service, but does not guarantee unlimited or permanently free hosting: the endpoint and bundles use
-Cloudflare's quotas, so monitor usage and check the current plan limits.
+Existing installations need a signed APK update once to switch to the new update endpoint. Changes to
+native code, Capacitor configuration, or plugins still need a signed APK; do not publish an OTA bundle
+that requires a native change. Later compatible web updates can arrive over the air. This avoids
+Capgo's paid service, but GitHub Release assets and the public API are subject to GitHub's usage limits.
 Direct APK installation continues to require Android's install confirmation. The signing keystore
 must match the one used for existing production APKs or Android will reject the APK as an update;
 devices running debug builds will need a one-time uninstall/reinstall to move to a separately signed
@@ -98,7 +95,7 @@ production build.
 ## Windows desktop installer (Electron)
 
 The Windows app is an Electron desktop client for the deployed Chatimall web app. It opens the production site at
-`https://chatimall-frontend.praisecyber2005.workers.dev/`, so it uses the same sign-in and backend as the browser and
+`https://praisecyber-chatimall-frontend.vercel.app/`, so it uses the same sign-in and backend as the browser and
 requires an internet connection.
 
 On Windows, build the x64 NSIS installer from the `frontend` directory:
@@ -121,7 +118,7 @@ Settings → Chat backup supports password-protected backups in browsers and And
 2. Configure the OAuth consent screen and add test accounts while the app is in testing.
 3. Create a **Web application** OAuth client. Add `http://localhost:5173` and the deployed frontend origin to its authorized JavaScript origins.
 4. For Android, create an **Android** OAuth client in the same project for package `com.chatimall.app`. Register the SHA-1 signing fingerprints used by your debug, release, and Play-signed APKs.
-5. Set `VITE_GOOGLE_CLIENT_ID` to the Web client ID in `frontend/.env.local`, Cloudflare Workers build settings, or the environment used for APK builds. Rebuild/redeploy after changing it. This is a public client ID; never put a client secret in the frontend.
+5. Set `VITE_GOOGLE_CLIENT_ID` to the Web client ID in `frontend/.env.local`, Vercel project settings, or the environment used for APK builds. Rebuild/redeploy after changing it. This is a public client ID; never put a client secret in the frontend.
 
 Automatic weekly backups are opt-in and run while Chatimall is open and online; they do not run while the app is closed. Enabling them creates an initial backup and generates a 64-character recovery key. Save that key somewhere safe: it is stored only on the current device, is never uploaded, and is required to restore an automatic backup on another device. Existing password-encrypted backups can still be restored with their password. Chatimall cannot recover a lost password or recovery key.
 
@@ -143,7 +140,7 @@ Then in Android Studio: **Build → Generate Signed Bundle / APK** (create a key
 
 ## Environment variables
 
-| Variable | Local dev | Production (Cloudflare Workers / Android build) |
+| Variable | Local dev | Production (Vercel / Android build) |
 |---|---|---|
 | `VITE_API_URL` | Unset (Vite proxies to localhost:4000) | **Required** — full backend base URL (no trailing slash) |
 | `VITE_GOOGLE_CLIENT_ID` | Unset | Google OAuth Web client ID; required for Google Drive backups in browser and Android builds |

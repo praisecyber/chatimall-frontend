@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import updateHandler from '../api/updates.js';
-import worker from '../worker.js';
 
 const validManifest = {
   version: '1.2.3',
   checksum: 'a'.repeat(64),
 };
+const releaseAssetPrefix = 'https://github.com/praisecyber/chatimall/releases/download/';
+const manifestUrl = 'https://github.com/praisecyber/chatimall/releases/latest/download/update-manifest.json';
+
+function updateAssetUrl(version) {
+  return `${releaseAssetPrefix}v${version}/Chatimall-update.zip`;
+}
 
 function createResponse() {
   return {
@@ -33,12 +38,17 @@ async function callHandler({ method = 'POST', body } = {}) {
   return response;
 }
 
+function mockLatestRelease(manifest = validManifest, assetUrl = updateAssetUrl(manifest.version)) {
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    assert.equal(url, manifestUrl);
+    return { ok: true, json: async () => ({ ...manifest, url: assetUrl }) };
+  };
+}
+
 test('returns a checksummed update for a supported older app version', async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => ({
-    ok: true,
-    json: async () => validManifest,
-  });
+  mockLatestRelease();
 
   try {
     const response = await callHandler({
@@ -48,7 +58,7 @@ test('returns a checksummed update for a supported older app version', async () 
     assert.equal(response.statusCode, 200);
     assert.deepEqual(response.body, {
       checksum: validManifest.checksum,
-      url: 'https://chatimall-frontend.praisecyber2005.workers.dev/updates/1.2.3.zip',
+      url: updateAssetUrl(validManifest.version),
       version: '1.2.3',
     });
     assert.equal(response.headers['Cache-Control'], 'no-store');
@@ -59,10 +69,7 @@ test('returns a checksummed update for a supported older app version', async () 
 
 test('offers the first update to a built-in bundle', async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => ({
-    ok: true,
-    json: async () => validManifest,
-  });
+  mockLatestRelease();
 
   try {
     const response = await callHandler({
@@ -78,10 +85,7 @@ test('offers the first update to a built-in bundle', async () => {
 
 test('does not offer an update to an equal, newer, or unrecognized version', async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => ({
-    ok: true,
-    json: async () => validManifest,
-  });
+  mockLatestRelease();
 
   try {
     for (const version_name of ['1.2.3', '1.2.4', 'unknown']) {
@@ -99,10 +103,7 @@ test('does not offer an update to an equal, newer, or unrecognized version', asy
 
 test('compares numeric version components instead of their string form', async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => ({
-    ok: true,
-    json: async () => ({ ...validManifest, version: '1.10.0' }),
-  });
+  mockLatestRelease({ ...validManifest, version: '1.10.0' });
 
   try {
     const response = await callHandler({
@@ -135,10 +136,7 @@ test('returns no update for other app IDs without fetching the manifest', async 
 test('returns an explicit service error for an invalid manifest', async () => {
   const originalFetch = globalThis.fetch;
   const originalConsoleError = console.error;
-  globalThis.fetch = async () => ({
-    ok: true,
-    json: async () => ({ ...validManifest, checksum: 'not-a-checksum' }),
-  });
+  mockLatestRelease({ ...validManifest, checksum: 'not-a-checksum' });
   console.error = () => {};
 
   try {
@@ -182,49 +180,40 @@ test('rejects methods other than POST', async () => {
   assert.equal(response.headers.Allow, 'POST');
 });
 
-test('serves update checks through the Worker static-assets binding', async () => {
-  const requestedPaths = [];
-  const env = {
-    ASSETS: {
-      async fetch(request) {
-        const path = new URL(request.url).pathname;
-        requestedPaths.push(path);
-        if (path === '/updates/latest.json') {
-          return new Response(JSON.stringify(validManifest), {
-            headers: { 'Content-Type': 'application/json' },
-          });
-        }
-        return new Response('asset');
-      },
-    },
-  };
-  const response = await worker.fetch(
-    new Request('https://chatimall-frontend.praisecyber2005.workers.dev/api/updates', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ app_id: 'com.chatimall.app', version_name: '1.2.2' }),
-    }),
-    env
-  );
+test('rejects update manifests with assets outside the Chatimall release path', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalConsoleError = console.error;
+  mockLatestRelease(validManifest, 'https://example.com/update.zip');
+  console.error = () => {};
 
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), {
-    checksum: validManifest.checksum,
-    url: 'https://chatimall-frontend.praisecyber2005.workers.dev/updates/1.2.3.zip',
-    version: '1.2.3',
-  });
-  assert.deepEqual(requestedPaths, ['/updates/latest.json']);
+  try {
+    const response = await callHandler({
+      body: { app_id: 'com.chatimall.app', version_name: 'builtin' },
+    });
+
+    assert.equal(response.statusCode, 503);
+    assert.equal(response.body.error, 'invalid_update_manifest');
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.error = originalConsoleError;
+  }
 });
 
-test('passes non-update requests through to static assets', async () => {
-  const request = new Request('https://chatimall-frontend.praisecyber2005.workers.dev/');
-  const assetResponse = new Response('index');
-  const response = await worker.fetch(request, {
-    ASSETS: { fetch: async (assetRequest) => {
-      assert.equal(assetRequest, request);
-      return assetResponse;
-    } },
-  });
+test('rejects an update asset whose version does not match its manifest', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalConsoleError = console.error;
+  mockLatestRelease(validManifest, updateAssetUrl('1.2.2'));
+  console.error = () => {};
 
-  assert.equal(response, assetResponse);
+  try {
+    const response = await callHandler({
+      body: { app_id: 'com.chatimall.app', version_name: 'builtin' },
+    });
+
+    assert.equal(response.statusCode, 503);
+    assert.equal(response.body.error, 'invalid_update_manifest');
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.error = originalConsoleError;
+  }
 });
