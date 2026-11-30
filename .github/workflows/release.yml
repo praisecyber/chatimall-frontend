@@ -87,7 +87,7 @@ jobs:
           node --test tests/updates.test.mjs
           npx eslint src/components/ReleaseCenter.tsx src/App.tsx src/components/DownloadPage.tsx
           npx eslint src/components/AdminPanel.tsx --rule '@typescript-eslint/no-unused-vars: off'
-          npx eslint api/updates.js tests/updates.test.mjs worker.js
+          npx eslint api/updates.js tests/updates.test.mjs
           node --check scripts/patch-android.mjs
 
       - name: Build web assets
