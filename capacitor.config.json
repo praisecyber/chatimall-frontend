@@ -11,7 +11,9 @@
   "plugins": {
     "CapacitorUpdater": {
       "autoUpdate": "atBackground",
-      "defaultChannel": "production"
+      "defaultChannel": "production",
+      "updateUrl": "https://chatimall-frontend.praisecyber2005.workers.dev/api/updates",
+      "statsUrl": ""
     },
     "SocialLogin": {
       "providers": {

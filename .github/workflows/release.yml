@@ -78,11 +78,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install Capgo bundle tooling
+        run: npm install --global @capgo/cli@8.114.2
+
       - name: Check types and lint
         run: |
           npm run typecheck
+          node --test tests/updates.test.mjs
           npx eslint src/components/ReleaseCenter.tsx src/App.tsx src/components/DownloadPage.tsx
           npx eslint src/components/AdminPanel.tsx --rule '@typescript-eslint/no-unused-vars: off'
+          npx eslint api/updates.js tests/updates.test.mjs worker.js
           node --check scripts/patch-android.mjs
 
       - name: Build web assets
@@ -129,12 +134,33 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon assembleRelease
 
-      - name: Prepare release package
+      - name: Package compatible Android live update
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
         shell: bash
         run: |
+          capgo bundle zip com.chatimall.app \
+            --path dist \
+            --bundle "$RELEASE_VERSION" \
+            --json > "$RUNNER_TEMP/chatimall-update.json"
+          test -f "com.chatimall.app_$RELEASE_VERSION.zip"
           mkdir -p release-package
           cp -R dist release-package/dist
           cp android/app/build/outputs/apk/release/app-release.apk release-package/Chatimall.apk
+          mv "com.chatimall.app_$RELEASE_VERSION.zip" release-package/Chatimall-update.zip
+          node --input-type=module -e '
+            import { createHash } from "node:crypto";
+            import { readFileSync, writeFileSync } from "node:fs";
+            const result = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/chatimall-update.json", "utf8"));
+            const checksum = createHash("sha256").update(readFileSync("release-package/Chatimall-update.zip")).digest("hex");
+            if (typeof result.checksum !== "string" || result.checksum.toLowerCase() !== checksum) {
+              throw new Error("Capgo CLI checksum does not match the generated update archive.");
+            }
+            writeFileSync("release-package/update-manifest.json", JSON.stringify({
+              version: process.env.RELEASE_VERSION,
+              checksum,
+            }));
+          '
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
@@ -219,16 +245,11 @@ jobs:
 
       - name: Validate publish credentials
         env:
-          CAPGO_TOKEN: ${{ secrets.CAPGO_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CHATIMALL_RELEASE_TOKEN: ${{ secrets.CHATIMALL_RELEASE_TOKEN }}
         shell: bash
         run: |
-          [[ -n "$CAPGO_TOKEN" ]] || {
-            echo "::error::Set CAPGO_TOKEN in the production GitHub environment."
-            exit 1
-          }
           [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" ]] || {
             echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the production GitHub environment."
             exit 1
@@ -253,24 +274,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
           cp -R release-package/dist ./dist
+          mkdir -p dist/updates
+          cp release-package/Chatimall-update.zip "dist/updates/$RELEASE_VERSION.zip"
+          cp release-package/update-manifest.json dist/updates/latest.json
           wrangler deploy --config wrangler.toml
-
-      - name: Publish compatible Android live update to Capgo
-        env:
-          CAPGO_TOKEN: ${{ secrets.CAPGO_TOKEN }}
-          RELEASE_VERSION: ${{ inputs.version }}
-          RELEASE_NOTES: ${{ inputs.release_notes }}
-        run: |
-          capgo bundle upload com.chatimall.app \
-            --path=release-package/dist \
-            --channel=production \
-            --apikey="$CAPGO_TOKEN" \
-            --bundle="$RELEASE_VERSION" \
-            --comment="$RELEASE_NOTES" \
-            --delta \
-            --fail-on-incompatible
 
       - name: Publish signed APK to GitHub Releases
         env:
