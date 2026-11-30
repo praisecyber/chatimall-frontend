@@ -11,9 +11,7 @@
   "plugins": {
     "CapacitorUpdater": {
       "autoUpdate": "atBackground",
-      "defaultChannel": "production",
-      "updateUrl": "https://praisecyber-chatimall-frontend.vercel.app/api/updates",
-      "statsUrl": ""
+      "defaultChannel": "production"
     },
     "SocialLogin": {
       "providers": {

@@ -1,6 +1,6 @@
 # Chatimall — Frontend
 
-React + TypeScript + Vite frontend for Chatimall. Deploy target: **Vercel**. Also builds to Android via Capacitor (see [ANDROID.md](./ANDROID.md)).
+React + TypeScript + Vite frontend for Chatimall. Deploy target: **Vercel**. Also builds to Android via Capacitor (see [ANDROID.md](file:///C:/Users/PRAISECYBER/Desktop/chatimall_full/frontend/ANDROID.md)).
 
 Sibling repos:
 - `chatimall-backend` — Node/Express + MongoDB API server (chats, users, auth, sockets) → Render
@@ -41,10 +41,12 @@ If normal sign-in fails, choose **Recover account using this phone**. Chatimall 
 
 ## Deploy → Vercel
 
-Connect `praisecyber/chatimall-frontend` to Vercel and use the Vite project settings in
-[vercel.json](./vercel.json). Set `VITE_API_URL` and `VITE_GOOGLE_CLIENT_ID` in the Vercel project's
-Environment Variables. Vercel automatically builds and deploys commits pushed to the production branch.
-The Android updater endpoint is the Vercel serverless function at `/api/updates`.
+1. Push this repo to GitHub.
+2. In Vercel: **New Project** → import repo. Vercel reads [vercel.json](file:///C:/Users/PRAISECYBER/Desktop/chatimall_full/frontend/vercel.json) automatically.
+3. Set the following **environment variables**:
+   - `VITE_API_URL` = your backend's full URL (e.g. `https://chatimall-backend.onrender.com`)
+   - `VITE_GOOGLE_CLIENT_ID` = Google OAuth **Web application** client ID for Drive backups
+4. Deploy.
 
 The landing page's Android download button and QR code use the latest APK attached to
 [Chatimall GitHub Releases](https://github.com/praisecyber/chatimall/releases/latest), rather than bundling the
@@ -54,27 +56,27 @@ large APK in the Vercel deployment.
 
 The owner-only Admin Console **Release Center** links to the frontend repository's
 `.github/workflows/release.yml`. Push feature changes to `praisecyber/chatimall-frontend`, then run the
-workflow from GitHub Actions. It checks types and lint, builds the web app, a signed Android APK, and
-a checksum-verified updater bundle, then pauses at the protected `production` environment before
-publishing `Chatimall.apk` and the updater bundle as GitHub Release assets in a new release in
-`praisecyber/chatimall` (the existing download repository). Render is a separate
-backend service and is not deployed by this frontend workflow.
+workflow from GitHub Actions. It checks types and changed-file lint, builds the web app and a signed
+Android APK, and then pauses at the protected `production` environment before deploying the website
+to Vercel, uploading compatible web assets to Capgo, and publishing `Chatimall.apk` as a new release
+in `praisecyber/chatimall` (the existing download repository). Render is a separate backend service
+and is not deployed by this frontend workflow.
 
 Before the first run:
 
 1. Add these repository Actions secrets: `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID`,
    `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_STORE_PASSWORD`, and
    `ANDROID_KEY_PASSWORD`. `ANDROID_GOOGLE_SERVICES_JSON_BASE64` is optional.
-2. Add `CHATIMALL_RELEASE_TOKEN` to the GitHub `production` environment. It must be a
+2. Add these secrets to the GitHub `production` environment: `CAPGO_TOKEN`, `VERCEL_TOKEN`,
+   `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, and `CHATIMALL_RELEASE_TOKEN`. The last secret must be a
    fine-grained token with Contents read/write access only to `praisecyber/chatimall`, so the frontend
    workflow can publish the APK to the repository used by the download page.
 3. Configure the `production` environment to require a reviewer and restrict deployments to the
    production branch. Store the Android signing keystore safely and do not commit it.
-4. Configure `VITE_API_URL` and `VITE_GOOGLE_CLIENT_ID` as repository Actions secrets for release builds
-   and in Vercel project settings for automatic builds.
-5. No Capgo account or API token is required. The Vercel update-check endpoint reads the latest GitHub
-   Release manifest and returns its versioned ZIP asset. The updater verifies bundle downloads with a
-   SHA-256 checksum.
+4. Configure the Vercel project’s production environment variables, including `VITE_API_URL` and
+   `VITE_GOOGLE_CLIENT_ID`. The workflow uses those values for its production build.
+5. Create the Capgo app for `com.chatimall.app` and a `production` channel that permits the app's
+   configured default channel.
 
 To encode an Android keystore for the `ANDROID_KEYSTORE_BASE64` secret in PowerShell:
 
@@ -82,11 +84,9 @@ To encode an Android keystore for the `ANDROID_KEYSTORE_BASE64` secret in PowerS
 [Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\path\to\chatimall-release.jks'))
 ```
 
-Self-hosted live updates are limited to web assets compatible with the native code already installed.
-Existing installations need a signed APK update once to switch to the new update endpoint. Changes to
-native code, Capacitor configuration, or plugins still need a signed APK; do not publish an OTA bundle
-that requires a native change. Later compatible web updates can arrive over the air. This avoids
-Capgo's paid service, but GitHub Release assets and the public API are subject to GitHub's usage limits.
+Capgo live updates are limited to compatible HTML, CSS, JavaScript, and web assets. Changes to native
+code, Capacitor configuration, or plugins still need a signed APK. The new APK must be installed once
+to add the Capgo updater to existing devices; later compatible web updates can arrive over the air.
 Direct APK installation continues to require Android's install confirmation. The signing keystore
 must match the one used for existing production APKs or Android will reject the APK as an update;
 devices running debug builds will need a one-time uninstall/reinstall to move to a separately signed
@@ -118,7 +118,7 @@ Settings → Chat backup supports password-protected backups in browsers and And
 2. Configure the OAuth consent screen and add test accounts while the app is in testing.
 3. Create a **Web application** OAuth client. Add `http://localhost:5173` and the deployed frontend origin to its authorized JavaScript origins.
 4. For Android, create an **Android** OAuth client in the same project for package `com.chatimall.app`. Register the SHA-1 signing fingerprints used by your debug, release, and Play-signed APKs.
-5. Set `VITE_GOOGLE_CLIENT_ID` to the Web client ID in `frontend/.env.local`, Vercel project settings, or the environment used for APK builds. Rebuild/redeploy after changing it. This is a public client ID; never put a client secret in the frontend.
+5. Set `VITE_GOOGLE_CLIENT_ID` to the Web client ID in `frontend/.env.local`, Vercel, or the environment used for APK builds. Rebuild/redeploy after changing it. This is a public client ID; never put a client secret in the frontend.
 
 Automatic weekly backups are opt-in and run while Chatimall is open and online; they do not run while the app is closed. Enabling them creates an initial backup and generates a 64-character recovery key. Save that key somewhere safe: it is stored only on the current device, is never uploaded, and is required to restore an automatic backup on another device. Existing password-encrypted backups can still be restored with their password. Chatimall cannot recover a lost password or recovery key.
 
@@ -126,7 +126,7 @@ The first Drive action asks you to authorize access. If Google requires authoriz
 
 ## Android APK (Capacitor)
 
-App ID is pre-configured as `com.chatimall.app` in [capacitor.config.json](./capacitor.config.json). On a machine with Android Studio installed:
+App ID is pre-configured as `com.chatimall.app` in [capacitor.config.json](file:///C:/Users/PRAISECYBER/Desktop/chatimall_full/frontend/capacitor.config.json). On a machine with Android Studio installed:
 
 ```bash
 npm install

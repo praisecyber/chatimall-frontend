@@ -54,8 +54,8 @@ function ReleaseCenter() {
               Release Center
             </h2>
             <p className="mt-2 max-w-2xl text-xs leading-relaxed text-ink-mute">
-              Push feature changes to the frontend repository, then publish the web app through Vercel,
-              an Android APK, and compatible Android live updates. Production can pause
+              Push feature changes to the frontend repository, then build and publish the web app to
+              Cloudflare, an Android APK, and compatible Android live updates. Production can pause
               for approval once GitHub environment protection is configured.
             </p>
           </div>
@@ -76,32 +76,39 @@ function ReleaseCenter() {
           <article className="rounded-2xl border border-paper-line bg-white p-4 sm:p-5">
             <div className="mb-3 flex items-center gap-2 text-brand-700">
               <Cloud className="h-4 w-4" />
-              <h3 className="text-sm font-bold text-ink">Web app · Vercel</h3>
+              <h3 className="text-sm font-bold text-ink">Web app · Cloudflare Workers</h3>
             </div>
             <p className="text-xs leading-relaxed text-ink-mute">
-              Pushing changes to the frontend repository automatically deploys the web app through the
-              connected Vercel project.
+              The workflow deploys the built web app to the existing chatimall-frontend Worker after
+              approval. Configure the Cloudflare API token and account ID in GitHub Actions.
             </p>
             <a
-              href="https://vercel.com/dashboard"
+              href="https://dash.cloudflare.com/"
               target="_blank"
               rel="noreferrer"
               className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 hover:text-brand-800"
             >
-              Open Vercel dashboard <ExternalLink className="h-3 w-3" />
+              Open Cloudflare dashboard <ExternalLink className="h-3 w-3" />
             </a>
           </article>
 
           <article className="rounded-2xl border border-paper-line bg-white p-4 sm:p-5">
             <div className="mb-3 flex items-center gap-2 text-brand-700">
               <Smartphone className="h-4 w-4" />
-              <h3 className="text-sm font-bold text-ink">Android · GitHub live updates</h3>
+              <h3 className="text-sm font-bold text-ink">Android · Capgo live updates</h3>
             </div>
             <p className="text-xs leading-relaxed text-ink-mute">
-              Compatible web assets are packaged with each GitHub Release and downloaded over HTTPS with a
-              verified SHA-256 checksum. Existing installations need one signed APK update to switch
-              update servers; native code or plugin changes still require a new APK.
+              HTML, CSS, JavaScript, and other compatible web assets can update without downloading a new
+              APK. Native code or plugin changes still require a new signed APK.
             </p>
+            <a
+              href="https://console.capgo.app/"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 hover:text-brand-800"
+            >
+              Open Capgo console <ExternalLink className="h-3 w-3" />
+            </a>
           </article>
 
           <article className="rounded-2xl border border-paper-line bg-white p-4 sm:p-5">
@@ -150,17 +157,20 @@ function ReleaseCenter() {
           </h3>
           <ul className="mt-3 space-y-2 text-xs leading-relaxed text-amber-950/80">
             <li>
-              Add a fine-grained release token for{' '}
-              <code className="font-mono">praisecyber/chatimall</code>, production API URL, and Android
-              signing keystore/passwords to the documented GitHub secret scopes. No Capgo account or API
-              token is required; the workflow only uses its CLI to package the update.
+              Add the required GitHub Actions secrets: Cloudflare API token and account ID, Capgo API token,
+              a fine-grained release token for <code className="font-mono">praisecyber/chatimall</code>,
+              production API URL, and Android signing keystore/passwords.
             </li>
             <li>Push or merge the feature code to the frontend repository before running its release workflow.</li>
             <li>
               Create a GitHub environment named <code className="font-mono">production</code> and require
               an approval reviewer so the publish job pauses before going live.
             </li>
-            <li>Only publish OTA-compatible web changes; native and plugin changes require a signed APK update.</li>
+            <li>
+              Register <code className="font-mono">com.chatimall.app</code> in Capgo and configure its
+              production channel. Existing installs need one new APK install to receive the updater;
+              after that, compatible web changes can arrive over the air.
+            </li>
             <li>
               Keep the Android signing keystore identical to the one used for existing production APKs.
               Otherwise Android will reject the APK as an update.
@@ -197,7 +207,7 @@ function ReleaseCenter() {
 
         <p className="flex items-start gap-2 px-1 text-[11px] leading-relaxed text-ink-mute">
           <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" />
-          Secrets stay in GitHub Actions and Vercel; they are never placed in this browser app. Direct APK
+          Secrets stay in GitHub Actions and Cloudflare; they are never placed in this browser app. Direct APK
           installs still require Android&apos;s install confirmation.
         </p>
       </div>
