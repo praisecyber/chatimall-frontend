@@ -236,10 +236,23 @@ if (!appBuild.includes('storeFile file(chatimallKeyStoreFile)')) {
     'production APK signing configuration'
   );
 }
-if (!appBuild.includes('signingConfig signingConfigs.release')) {
+const signingConfigsBlockPattern = /^    signingConfigs\s*\{\r?\n[\s\S]*?^    \}/m;
+const signingConfigsBlock = appBuild.match(signingConfigsBlockPattern);
+if (signingConfigsBlock?.[0].includes('signingConfig signingConfigs.release')) {
+  appBuild = appBuild.replace(
+    signingConfigsBlockPattern,
+    (block) => block.replace(/^(\s*)signingConfig signingConfigs\.release\r?\n/m, '')
+  );
+}
+const buildTypesBlockPattern = /^    buildTypes\s*\{\r?\n[\s\S]*?^    \}/m;
+const buildTypesBlock = appBuild.match(buildTypesBlockPattern);
+if (!buildTypesBlock) {
+  throw new Error('Could not locate Android buildTypes for production APK signing.');
+}
+if (!buildTypesBlock[0].includes('signingConfig signingConfigs.release')) {
   appBuild = replaceOrThrow(
     appBuild,
-    /^        release \{\r?\n/m,
+    /^    buildTypes\s*\{\r?\n[\s\S]*?^        release \{\r?\n/m,
     (releaseBlock) => `${releaseBlock}            if (chatimallReleaseBuild) signingConfig signingConfigs.release\n`,
     'production APK signing assignment'
   );
