@@ -4,15 +4,16 @@ import type { Chat } from '@/types';
 import { fetchChats, startDirectChat } from '@/lib/api';
 import { normalizePhone } from '@/lib/format';
 import { connectSocket } from '@/lib/socket';
-import { APP_NAME } from '@/brand';
 import BrandMark from '@/components/BrandMark';
 import { useAuth } from '@/lib/auth';
+import { useBranding } from '@/lib/useBranding';
 
 interface ChatListProps {
   onOpenChat: (chat: Chat) => void;
 }
 
 export default function ChatList({ onOpenChat }: ChatListProps) {
+  const { appName } = useBranding();
   const { userId } = useAuth();
   const [chatList, setChatList] = useState<Chat[]>([]);
   const [loading, setLoading] = useState(true);
@@ -100,7 +101,7 @@ export default function ChatList({ onOpenChat }: ChatListProps) {
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2.5">
             <BrandMark size={34} />
-            <h1 className="text-[26px] leading-none font-extrabold text-ink tracking-tight">{APP_NAME}</h1>
+            <h1 className="text-[26px] leading-none font-extrabold text-ink tracking-tight">{appName}</h1>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -215,7 +216,7 @@ export default function ChatList({ onOpenChat }: ChatListProps) {
 
             <form onSubmit={startChat} className="py-4 space-y-3">
               <p className="text-xs text-ink-mute">
-                Enter the phone number of someone who already has {APP_NAME}.
+                Enter the phone number of someone who already has {appName}.
               </p>
               <input
                 autoFocus

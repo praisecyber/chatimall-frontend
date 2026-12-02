@@ -1,3 +1,5 @@
+import { useBranding } from '@/lib/useBranding';
+
 export default function BrandMark({
   size = 36,
   variant = 'solid',
@@ -7,9 +9,11 @@ export default function BrandMark({
   variant?: 'solid' | 'light';
   className?: string;
 }) {
+  const { logoUrl } = useBranding();
+
   return (
     <img
-      src="/app-icon/chatimall-icon.svg"
+      src={logoUrl || '/app-icon/chatimall-icon.svg'}
       width={size}
       height={size}
       className={className}

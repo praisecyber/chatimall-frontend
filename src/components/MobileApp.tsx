@@ -11,10 +11,10 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { Screen, Chat, Group } from '@/types';
-import { APP_NAME } from '@/brand';
 import BrandMark from '@/components/BrandMark';
 import { useAuth } from '@/lib/auth';
 import { useCall } from '@/lib/calls';
+import { useBranding } from '@/lib/useBranding';
 import { fetchChats } from '@/lib/api';
 import { authenticateDevice, isNative, registerPush } from '@/lib/native';
 import { secureGetItem } from '@/lib/secure';
@@ -61,6 +61,7 @@ export default function MobileApp({
   onLogout,
   isDesktopView = false,
 }: MobileAppProps) {
+  const { appName } = useBranding();
   const { userId, profile } = useAuth();
   const { call, startCall } = useCall();
 
@@ -211,7 +212,7 @@ export default function MobileApp({
           <div className="bg-paper px-4 py-3 flex items-center justify-between border-b border-paper-line flex-shrink-0">
             <div className="flex items-center gap-2.5">
               <BrandMark size={32} />
-              <span className="font-bold text-sm text-ink tracking-tight">{APP_NAME}</span>
+              <span className="font-bold text-sm text-ink tracking-tight">{appName}</span>
             </div>
 
             {/* Desktop Navigation Tabs */}
@@ -272,7 +273,7 @@ export default function MobileApp({
               <div className="w-24 h-24 rounded-3xl bg-gradient-to-tr from-brand-500/20 to-brand-600/5 border border-brand-600/30 flex items-center justify-center mb-6 shadow-2xl shadow-brand-600/25">
                 <MessageCircle className="w-12 h-12 text-brand-600" />
               </div>
-              <h2 className="text-2xl font-bold text-ink mb-2">{APP_NAME} for Web</h2>
+              <h2 className="text-2xl font-bold text-ink mb-2">{appName} for Web</h2>
               <p className="text-sm text-ink-mute max-w-md leading-relaxed mb-6">
                 Send and receive messages with zero lag, fluid voice notes, and private rooms. Select any conversation from the left to start messaging.
               </p>

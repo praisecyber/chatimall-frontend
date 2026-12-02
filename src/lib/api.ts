@@ -4,6 +4,7 @@ import { api, ApiError, assetUrl, storedUrl } from '@/lib/http';
 import { formatChatTime, formatDuration, initialsAvatar } from '@/lib/format';
 import type {
   AdminAnalytics,
+  AdminBranding,
   AdminChannelItem,
   AdminOverviewResponse,
   AdminReportItem,
@@ -842,6 +843,30 @@ export async function updateAdminSettings(
     body: settings,
   });
   return res.settings;
+}
+
+export async function fetchPublicBranding(): Promise<AdminBranding> {
+  const res = await api<{ ok: boolean; branding: AdminBranding }>('/api/branding');
+  return res.branding;
+}
+
+export async function fetchAdminBranding(): Promise<AdminBranding> {
+  const res = await api<{ ok: boolean; branding: AdminBranding }>('/api/admin/branding');
+  return res.branding;
+}
+
+export async function updateAdminBranding(branding: AdminBranding): Promise<AdminBranding> {
+  const res = await api<{ ok: boolean; branding: AdminBranding }>('/api/admin/branding', {
+    method: 'PATCH',
+    body: branding,
+  });
+  return res.branding;
+}
+
+export async function uploadAdminBrandAsset(file: File): Promise<{ url: string }> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  return api<{ ok: boolean; url: string }>('/api/admin/branding/assets', { form });
 }
 
 export async function sendAdminUserMessage(

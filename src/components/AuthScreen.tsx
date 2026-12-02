@@ -21,6 +21,7 @@ import { initialsAvatar, normalizePhone } from '@/lib/format';
 import { Country, COUNTRIES, DEFAULT_COUNTRY } from '@/lib/countries';
 import CountryFlag from '@/components/CountryFlag';
 import { trackLogin, trackSignUp } from '@/lib/analytics';
+import { useBranding } from '@/lib/useBranding';
 
 function Shell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
   return (
@@ -686,18 +687,24 @@ export function ProfileSetup({ onComplete }: { onComplete?: () => void }) {
 }
 
 export function FullScreenSpinner() {
+  const { appName, splashUrl } = useBranding();
+
   return (
-    <div role="status" aria-label="Loading Chatimall" className="fixed inset-0 bg-white">
-      <picture className="block h-full w-full">
-        <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 1/1)" srcSet="/splash/splash-dark-wide.png" />
-        <source media="(prefers-color-scheme: dark)" srcSet="/splash/splash-dark.png" />
-        <source media="(min-aspect-ratio: 1/1)" srcSet="/splash/splash-light-wide.png" />
-        <img
-          src="/splash/splash-light.png"
-          alt=""
-          className="block h-full w-full object-cover"
-        />
-      </picture>
+    <div role="status" aria-label={`Loading ${appName}`} className="fixed inset-0 bg-white">
+      {splashUrl ? (
+        <img src={splashUrl} alt="" className="block h-full w-full object-cover" />
+      ) : (
+        <picture className="block h-full w-full">
+          <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 1/1)" srcSet="/splash/splash-dark-wide.png" />
+          <source media="(prefers-color-scheme: dark)" srcSet="/splash/splash-dark.png" />
+          <source media="(min-aspect-ratio: 1/1)" srcSet="/splash/splash-light-wide.png" />
+          <img
+            src="/splash/splash-light.png"
+            alt=""
+            className="block h-full w-full object-cover"
+          />
+        </picture>
+      )}
     </div>
   );
 }

@@ -54,29 +54,33 @@ large APK in the Vercel deployment.
 
 ## Production release workflow
 
-The owner-only Admin Console **Release Center** links to the frontend repository's
-`.github/workflows/release.yml`. Push feature changes to `praisecyber/chatimall-frontend`, then run the
-workflow from GitHub Actions. It checks types and changed-file lint, builds the web app and a signed
-Android APK, and then pauses at the protected `production` environment before deploying the website
-to Vercel, uploading compatible web assets to Capgo, and publishing `Chatimall.apk` as a new release
-in `praisecyber/chatimall` (the existing download repository). Render is a separate backend service
-and is not deployed by this frontend workflow.
+The Admin Console **Release Center** lets a super-admin update the production app name, tagline,
+in-app logo, and in-app startup image using PNG, JPG, or SVG uploads. Those settings and uploaded images are saved in the MongoDB/GridFS
+used by the Render backend and are fetched by the web and installed apps when they start; they are not
+committed to the frontend source repository. Android launcher/OS splash assets and the Windows
+installer icon are still packaged assets and need a code/native asset change plus a new build.
+
+For code or packaged-asset changes, merge the frontend changes into `praisecyber/chatimall-frontend`,
+then use **Start a production build** in the Release Center to open
+`.github/workflows/release.yml` in GitHub Actions. Run it with a new version and release notes. It
+checks types and lint, builds a signed Android APK and Windows installer, then pauses at the protected
+`production` environment before publishing both files as assets on a new GitHub Release in
+`praisecyber/chatimall`. The website download page links to those latest release assets. Vercel deploys
+the website separately from its connected frontend repository, and Render runs the separate backend;
+this release workflow does not deploy either service.
 
 Before the first run:
 
 1. Add these repository Actions secrets: `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID`,
    `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_STORE_PASSWORD`, and
    `ANDROID_KEY_PASSWORD`. `ANDROID_GOOGLE_SERVICES_JSON_BASE64` is optional.
-2. Add these secrets to the GitHub `production` environment: `CAPGO_TOKEN`, `VERCEL_TOKEN`,
-   `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, and `CHATIMALL_RELEASE_TOKEN`. The last secret must be a
-   fine-grained token with Contents read/write access only to `praisecyber/chatimall`, so the frontend
-   workflow can publish the APK to the repository used by the download page.
+2. Add `CHATIMALL_RELEASE_TOKEN` to the GitHub `production` environment. It must be a fine-grained
+   token with Contents read/write access only to `praisecyber/chatimall`, so the workflow can publish
+   the APK and Windows installer to the repository used by the download page.
 3. Configure the `production` environment to require a reviewer and restrict deployments to the
    production branch. Store the Android signing keystore safely and do not commit it.
-4. Configure the Vercel project’s production environment variables, including `VITE_API_URL` and
-   `VITE_GOOGLE_CLIENT_ID`. The workflow uses those values for its production build.
-5. Create the Capgo app for `com.chatimall.app` and a `production` channel that permits the app's
-   configured default channel.
+4. Configure the Vercel project's production environment variables, including `VITE_API_URL` and
+   `VITE_GOOGLE_CLIENT_ID`. These are also needed in GitHub Actions for the packaged apps.
 
 To encode an Android keystore for the `ANDROID_KEYSTORE_BASE64` secret in PowerShell:
 
@@ -84,13 +88,10 @@ To encode an Android keystore for the `ANDROID_KEYSTORE_BASE64` secret in PowerS
 [Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\path\to\chatimall-release.jks'))
 ```
 
-Capgo live updates are limited to compatible HTML, CSS, JavaScript, and web assets. Changes to native
-code, Capacitor configuration, or plugins still need a signed APK. The new APK must be installed once
-to add the Capgo updater to existing devices; later compatible web updates can arrive over the air.
-Direct APK installation continues to require Android's install confirmation. The signing keystore
-must match the one used for existing production APKs or Android will reject the APK as an update;
-devices running debug builds will need a one-time uninstall/reinstall to move to a separately signed
-production build.
+Users receive updates by downloading and installing the latest files from the website. Android requires
+the same signing keystore used for existing production APKs to install an update over the current app;
+direct installation also requires the user's Android install confirmation. The Windows installer is
+published as `Chatimall-Setup.exe` on the same GitHub Release.
 
 ## Windows desktop installer (Electron)
 
@@ -105,10 +106,11 @@ npm install
 npm run build:windows
 ```
 
-The installer is written to `frontend/release/Chatimall-Setup.exe`. Attach that file to a GitHub Release with the
-asset name `Chatimall-Setup.exe`; the download page links to the latest release asset. Electron external links open
-in the system browser, and the desktop window does not expose Node.js to the web app. The NSIS installer includes a
-branded welcome and completion page, Chatimall icons, a custom sidebar, and an optional install-directory step.
+The installer is written to `frontend/release/Chatimall-Setup.exe`. The production release workflow attaches it to
+the same GitHub Release as the signed APK with the asset name `Chatimall-Setup.exe`; the website download page
+links to the latest release asset. Electron external links open in the system browser, and the desktop window does
+not expose Node.js to the web app. The NSIS installer includes a branded welcome and completion page, Chatimall
+icons, a custom sidebar, and an optional install-directory step.
 
 ## Google Drive chat backups
 

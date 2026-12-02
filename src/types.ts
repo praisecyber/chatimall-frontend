@@ -403,6 +403,13 @@ export interface AdminSystemSettings {
   updatedAt?: string;
 }
 
+export interface AdminBranding {
+  appName: string;
+  tagline: string;
+  logoUrl: string;
+  splashUrl: string;
+}
+
 export interface AdminUserActivity {
   userId: string;
   name: string;

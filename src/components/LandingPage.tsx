@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { APP_NAME } from '@/brand';
+import { useBranding } from '@/lib/useBranding';
 import {
   X,
   Menu,
@@ -18,6 +18,7 @@ function LandingPage({
   onDownload: () => void;
   onDownloadPage: () => void;
 }) {
+  const { appName, tagline, logoUrl } = useBranding();
   const [scrolled, setScrolled] = useState(false);
   const [isScrolling, setIsScrolling] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -46,14 +47,14 @@ function LandingPage({
             <nav className="pc-nav">
               <a href="#top" className="pc-wordmark">
                 <img
-                  src="/header/header-dark.svg"
-                  alt={APP_NAME}
+                  src={logoUrl || '/header/header-dark.svg'}
+                  alt={appName}
                   className="pc-wordmark-logo"
                 />
               </a>
 
               <div className="pc-nav-links">
-                <a href="#why" className="pc-nav-link">Why {APP_NAME}</a>
+                <a href="#why" className="pc-nav-link">Why {appName}</a>
                 <a href="#little" className="pc-nav-link">The little things</a>
                 <a href="#faq" className="pc-nav-link">FAQ</a>
               </div>
@@ -90,7 +91,7 @@ function LandingPage({
             <div className="pc-container" style={{ position: 'relative' }}>
               <div className="pc-mobile-menu">
                 <a href="#why" className="pc-nav-link" onClick={() => setMobileMenuOpen(false)}>
-                  Why {APP_NAME}
+                  Why {appName}
                 </a>
                 <a href="#little" className="pc-nav-link" onClick={() => setMobileMenuOpen(false)}>
                   The little things
@@ -135,7 +136,7 @@ function LandingPage({
           <div className="pc-container">
             <div className="pc-hero-grid">
               <div className="pc-hero-copy">
-                <p className="pc-kicker pc-mono">A CHAT APP BUILT FOR VOICE AND GIST</p>
+                <p className="pc-kicker pc-mono">{tagline || 'A CHAT APP BUILT FOR VOICE AND GIST'}</p>
                 <h1 className="pc-hero-title">
                   Stop typing it out. <br />
                   <span className="pc-hero-accent-wrap">
@@ -272,7 +273,7 @@ function LandingPage({
               <div className="pc-story-copy">
                 <p className="pc-story-text">
                   Most messengers give a channel a megaphone and a group chat nowhere
-                  to actually talk. {APP_NAME} gives every Channel its own Gist Room, so
+                  to actually talk. {appName} gives every Channel its own Gist Room, so
                   broadcasts and real conversation both get the space they need.
                 </p>
                 <p className="pc-story-note">
@@ -300,7 +301,7 @@ function LandingPage({
           <div className="pc-container">
             <div className="pc-manifesto-inner">
               <div className="pc-manifesto-left">
-                <p className="pc-kicker pc-mono pc-manifesto-kicker">THE {APP_NAME.toUpperCase()} RULE</p>
+                <p className="pc-kicker pc-mono pc-manifesto-kicker">THE {appName.toUpperCase()} RULE</p>
               </div>
               <div className="pc-manifesto-right">
                 <h2 className="pc-manifesto-headline">
@@ -428,12 +429,12 @@ function LandingPage({
               <div className="pc-faq-list">
                 <FAQItem
                   initialOpen={false}
-                  q={`Is ${APP_NAME} available to use right now?`}
-                  a={`Yes, ${APP_NAME} is completely ready and live! You can launch the full app immediately to chat with live replies, make calls, join broadcast channels, share status updates, and configure your privacy settings.`}
+                  q={`Is ${appName} available to use right now?`}
+                  a={`Yes, ${appName} is completely ready and live! You can launch the full app immediately to chat with live replies, make calls, join broadcast channels, share status updates, and configure your privacy settings.`}
                 />
                 <FAQItem
                   q="What makes it different from a normal messenger?"
-                  a={`${APP_NAME} is built around talking, not typing: send voice notes, vote to go anonymous together, and join a live Gist Room from every Channel.`}
+                  a={`${appName} is built around talking, not typing: send voice notes, vote to go anonymous together, and join a live Gist Room from every Channel.`}
                 />
                 <FAQItem
                   q="Can I make a group with my people?"
@@ -459,12 +460,12 @@ function LandingPage({
                   <span className="pc-title-mint">actually there.</span>
                 </h2>
                 <p className="pc-final-copy">
-                  {APP_NAME} is ready to carry around. Voice notes, live rooms, and groups
+                  {appName} is ready to carry around. Voice notes, live rooms, and groups
                   that protect anonymous voices — all in your pocket today.
                 </p>
                 <button onClick={onDownloadPage} className="pc-button pc-button-primary" style={{ marginTop: '28px' }}>
                   <Download className="w-4 h-4" />
-                  Get {APP_NAME}
+                  Get {appName}
                 </button>
               </div>
               <div className="pc-final-aside">
@@ -486,18 +487,18 @@ function LandingPage({
             <div className="pc-footer-row">
               <a href="#top" className="pc-wordmark" style={{ fontSize: '1.05rem' }}>
                 <img
-                  src="/footer/footer-dark.svg"
-                  alt={APP_NAME}
+                  src={logoUrl || '/footer/footer-dark.svg'}
+                  alt={appName}
                   className="pc-wordmark-logo"
                 />
               </a>
               <div className="pc-footer-links">
-                <a href="#why" className="pc-nav-link">Why {APP_NAME}</a>
+                <a href="#why" className="pc-nav-link">Why {appName}</a>
                 <a href="#faq" className="pc-nav-link">FAQ</a>
                 <a href="/privacy.html" className="pc-nav-link">Privacy</a>
                 <a href="/terms.html" className="pc-nav-link">Terms</a>
               </div>
-              <p className="pc-footer-copy pc-mono">© 2026 {APP_NAME.toLowerCase()} / Good conversations. Closer connections.</p>
+              <p className="pc-footer-copy pc-mono">© 2026 {appName.toLowerCase()} / Good conversations. Closer connections.</p>
             </div>
           </div>
         </footer>

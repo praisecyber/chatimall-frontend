@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { APP_NAME } from '@/brand';
+import { useBranding } from '@/lib/useBranding';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -25,6 +25,7 @@ function DownloadPage({
   onOpenWebApp: () => void;
   onBack: () => void;
 }) {
+  const { appName, logoUrl } = useBranding();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -32,8 +33,8 @@ function DownloadPage({
       <header className="pc-header pc-download-header">
         <div className="pc-container">
           <nav className="pc-nav" aria-label="Download navigation">
-            <button type="button" className="pc-wordmark pc-download-brand" onClick={onBack} aria-label={`${APP_NAME} home`}>
-              <img src="/header/header-dark.svg" alt={APP_NAME} className="pc-wordmark-logo" />
+            <button type="button" className="pc-wordmark pc-download-brand" onClick={onBack} aria-label={`${appName} home`}>
+              <img src={logoUrl || '/header/header-dark.svg'} alt={appName} className="pc-wordmark-logo" />
             </button>
 
             <div className="pc-nav-links">
@@ -86,7 +87,7 @@ function DownloadPage({
               Go back
             </button>
             <p className="pc-download-eyebrow">ONE ROOM. EVERY DEVICE.</p>
-            <h1>Get <span className="pc-download-title-accent">{APP_NAME}</span><br />for your device.</h1>
+            <h1>Get <span className="pc-download-title-accent">{appName}</span><br />for your device.</h1>
             <p className="pc-download-lede">
               Voice notes, live rooms, and your people—ready wherever you are.
               Pick a download to get started.
@@ -100,12 +101,12 @@ function DownloadPage({
             <img
               className="pc-download-hero-image pc-download-hero-laptop"
               src="/images/download-laptop.jpg"
-              alt={`${APP_NAME} on a laptop`}
+              alt={`${appName} on a laptop`}
             />
             <img
               className="pc-download-hero-image pc-download-hero-phone"
               src="/images/download-phone.jpg"
-              alt={`${APP_NAME} on a phone`}
+              alt={`${appName} on a phone`}
             />
           </div>
         </div>
@@ -195,9 +196,9 @@ function DownloadPage({
               type="button"
               className="pc-wordmark pc-download-footer-brand"
               onClick={onBack}
-              aria-label={`${APP_NAME} home`}
+              aria-label={`${appName} home`}
             >
-              <img src="/footer/footer-dark.svg" alt={APP_NAME} className="pc-wordmark-logo" />
+              <img src={logoUrl || '/footer/footer-dark.svg'} alt={appName} className="pc-wordmark-logo" />
             </button>
             <nav className="pc-footer-links" aria-label="Download footer">
               <a href="#windows-download" className="pc-nav-link">Windows</a>
@@ -206,7 +207,7 @@ function DownloadPage({
               <button type="button" className="pc-nav-link" onClick={onBack}>Home</button>
             </nav>
             <p className="pc-footer-copy pc-mono">
-              © 2026 {APP_NAME.toLowerCase()} / Good conversations. Closer connections.
+              © 2026 {appName.toLowerCase()} / Good conversations. Closer connections.
             </p>
           </div>
         </div>

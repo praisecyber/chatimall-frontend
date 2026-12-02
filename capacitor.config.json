@@ -9,10 +9,6 @@
     "allowMixedContent": false
   },
   "plugins": {
-    "CapacitorUpdater": {
-      "autoUpdate": "atBackground",
-      "defaultChannel": "production"
-    },
     "SocialLogin": {
       "providers": {
         "google": true,

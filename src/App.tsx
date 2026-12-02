@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { ArrowLeft, ShieldAlert } from 'lucide-react';
 import LandingPage from '@/components/LandingPage';
 import DownloadPage from '@/components/DownloadPage';
@@ -10,6 +9,7 @@ import { CallProvider } from '@/lib/calls';
 import { isNative, unregisterPush } from '@/lib/native';
 import { maybeCreateScheduledDriveBackup } from '@/lib/backup';
 import { AuthScreen, ProfileSetup, FullScreenSpinner } from '@/components/AuthScreen';
+import { useBranding } from '@/lib/useBranding';
 import type { Screen, Chat } from '@/types';
 
 type View = 'landing' | 'download' | 'app' | 'admin';
@@ -26,13 +26,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
 function App() {
   const { userId, profile, signOut } = useAuth();
-
-  useEffect(() => {
-    if (!isNative()) return;
-    void CapacitorUpdater.notifyAppReady().catch((error) => {
-      console.error('Capgo could not confirm the app startup.', error);
-    });
-  }, []);
+  const { appName } = useBranding();
 
   const isOwnerAdmin = Boolean(
     profile?.is_admin ||
@@ -63,6 +57,10 @@ function App() {
   const [activeChat, setActiveChat] = useState<Chat | null>(null);
   const [isNarrowViewport, setIsNarrowViewport] = useState(() => window.innerWidth < 768);
   const isMobileLayout = isNative() || isNarrowViewport;
+
+  useEffect(() => {
+    document.title = appName;
+  }, [appName]);
 
   useEffect(() => {
     if (!userId) return;

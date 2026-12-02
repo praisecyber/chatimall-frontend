@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { APP_NAME } from '@/brand';
 import { useAuth } from '@/lib/auth';
+import { useBranding } from '@/lib/useBranding';
 import { api } from '@/lib/http';
 import { authenticateDevice, getDeviceContacts, getPushPermission, isNative, requestPushPermission } from '@/lib/native';
 import { initialsAvatar } from '@/lib/format';
@@ -100,6 +100,7 @@ export default function SettingsScreen({
   onLogout,
   onOpenAdmin,
 }: SettingsScreenProps) {
+  const { appName } = useBranding();
   const { profile: authProfile, requestOtp, refreshProfile, updateProfile, uploadAvatar } = useAuth();
   const [profile, setProfile] = useState<UserProfile>({
     name: authProfile?.name ?? '',
@@ -853,7 +854,7 @@ export default function SettingsScreen({
         </div>
 
         <div className="text-center py-6">
-          <p className="text-xs text-ink-faint tabular-nums">{APP_NAME} v2.0.1 (Stable)</p>
+          <p className="text-xs text-ink-faint tabular-nums">{appName} v2.0.1 (Stable)</p>
           <p className="text-xs text-ink-faint mt-0.5">Private · encrypted in transit</p>
         </div>
       </div>
@@ -1218,7 +1219,7 @@ export default function SettingsScreen({
 
       {/* 2. QR Code Modal */}
       {activeModal === 'qr-code' && (
-        <ModalWrapper title={`Your ${APP_NAME} QR`} onClose={() => setActiveModal(null)}>
+        <ModalWrapper title={`Your ${appName} QR`} onClose={() => setActiveModal(null)}>
           <div className="flex flex-col items-center text-center py-4">
             <div className="p-4 bg-white rounded-3xl shadow-2xl mb-4">
               <div className="w-48 h-48 bg-[#100e20] rounded-2xl flex items-center justify-center p-4 relative overflow-hidden">
@@ -1821,7 +1822,7 @@ export default function SettingsScreen({
           <div className="space-y-3">
             <form onSubmit={(event) => void submitSupportRequest(event)} className="space-y-3 rounded-xl border border-paper-line bg-paper-mist p-3">
               <div>
-                <h4 className="font-bold text-sm text-ink">{APP_NAME} Support</h4>
+                <h4 className="font-bold text-sm text-ink">{appName} Support</h4>
                 <p className="mt-1 text-xs text-ink-mute">Send a request to the support team.</p>
               </div>
               <input
@@ -1852,7 +1853,7 @@ export default function SettingsScreen({
             <div className="p-3 rounded-xl bg-paper-mist border border-paper-line">
               <h4 className="font-bold text-sm text-ink mb-0.5">Privacy Manifesto</h4>
               <p className="text-xs text-ink-mute">
-                {APP_NAME} never sells your personal metadata or uses conversations for targeted advertising.
+                {appName} never sells your personal metadata or uses conversations for targeted advertising.
               </p>
             </div>
           </div>
@@ -1866,7 +1867,7 @@ export default function SettingsScreen({
             <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-600 flex items-center justify-center mx-auto mb-3">
               <LogOut className="w-6 h-6" />
             </div>
-            <h4 className="font-bold text-base text-ink">Log out of {APP_NAME}?</h4>
+            <h4 className="font-bold text-base text-ink">Log out of {appName}?</h4>
             <p className="text-xs text-ink-mute mt-1 max-w-xs mx-auto">
               Your messages and secret keys are stored securely on this device.
             </p>
