@@ -11,9 +11,6 @@ interface AuthValue {
   userId: string | null;
   profile: DbProfile | null;
   loading: boolean;
-  /** Sends the SMS code. In dev mode the server may return the code (dev_code). */
-  requestOtp: (phone: string) => Promise<{ devCode?: string }>;
-  verifyOtp: (phone: string, code: string, pin?: string) => Promise<void>;
   requestPhoneEmailOtp: (phone: string, email: string) => Promise<{ devCode?: string }>;
   verifyPhoneEmailOtp: (phone: string, email: string, code: string, pin?: string) => Promise<void>;
   requestPhoneRecoveryOtp: (phone: string) => Promise<{ devCode?: string }>;
@@ -71,22 +68,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAnalyticsUser(null);
     }
   }, [profile]);
-
-  const requestOtp = useCallback(async (phone: string) => {
-    const res = await api<{ ok: boolean; dev_code?: string }>('/api/auth/otp/request', { body: { phone } });
-    if (res.ok !== true) {
-      throw new ApiError('The server did not confirm the verification request.', 502, 'INVALID_RESPONSE');
-    }
-    return { devCode: res.dev_code };
-  }, []);
-
-  const verifyOtp = useCallback(async (phone: string, code: string, pin?: string) => {
-    const res = await api<{ token: string; user: DbProfile }>('/api/auth/otp/verify', { body: { phone, code, ...(pin ? { pin } : {}) } });
-    setToken(res.token);
-    setProfile(fixProfile(res.user));
-    void publishPublicKey().catch(() => { });
-    connectSocket();
-  }, []);
 
   const requestPhoneEmailOtp = useCallback(async (phone: string, email: string) => {
     const res = await api<{ ok: boolean; dev_code?: string }>('/api/auth/otp/email/request', {
@@ -193,8 +174,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       userId: profile?.id ?? null,
       profile,
       loading,
-      requestOtp,
-      verifyOtp,
       requestPhoneEmailOtp,
       verifyPhoneEmailOtp,
       requestPhoneRecoveryOtp,
@@ -207,7 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       uploadAvatar,
       signOut,
     }),
-    [profile, loading, requestOtp, verifyOtp, requestPhoneEmailOtp, verifyPhoneEmailOtp, requestPhoneRecoveryOtp, verifyPhoneRecoveryOtp, requestEmailOtp, verifyEmailOtp, completeLinkedSignIn, refreshProfile, updateProfile, uploadAvatar, signOut]
+    [profile, loading, requestPhoneEmailOtp, verifyPhoneEmailOtp, requestPhoneRecoveryOtp, verifyPhoneRecoveryOtp, requestEmailOtp, verifyEmailOtp, completeLinkedSignIn, refreshProfile, updateProfile, uploadAvatar, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

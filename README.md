@@ -4,7 +4,7 @@ React + TypeScript + Vite frontend for Chatimall. Deploy target: **Vercel**. Als
 
 Sibling repos:
 - `chatimall-backend` — Node/Express + MongoDB API server (chats, users, auth, sockets) → Render
-- `chatimall-translate-service` — Python/ML voice-note translation microservice → its own VPS/instance (needs ≥ 4 GB RAM)
+- `chatimall-translate-service` — Python/ML voice-note translation microservice → independently hosted service (needs ≥ 4 GB RAM)
 
 ## Local development
 
@@ -31,11 +31,11 @@ On a device that is already signed in, open **Settings → Link an existing acco
 
 Web QR scanning requires camera access and a secure context (HTTPS, or localhost). Android uses the ML Kit barcode scanner; the Google Barcode Scanner module may download the first time it is needed.
 
-## Phone sign-in with email codes
+## Email and phone sign-in
 
-Sign-in starts with a phone number, then asks for an email address and sends the one-time code to that email. Existing phone accounts receive codes only at their already-linked, verified email. Completing the email OTP confirms the submitted phone number for the account. Changing or confirming a number in Settings also sends a code to the account's verified email. The backend must have an email delivery provider configured; see the backend README for the available providers.
+Users can sign in directly with a verified email address, or use the phone-plus-email flow for phone accounts. Phone sign-in sends the one-time code to the email linked to the account; new phone accounts can be created through this flow using an email address they can access. Changing or confirming a number in Settings also sends a code to the account's verified email. The backend must have an email delivery provider configured; see the backend README for the available providers.
 
-The email code proves access to the email inbox and confirms the account's association with the submitted phone number, but it does not prove possession of the SIM. Confirmed numbers are used for phone contact discovery. This flow avoids SMS charges for sign-in and phone confirmation, but is not equivalent to carrier-based phone verification.
+The email code proves access to the email inbox and confirms the account's association with the submitted phone number, but it does not prove possession of the SIM. Confirmed numbers are used for phone contact discovery.
 
 If normal sign-in fails, choose **Recover account using this phone**. Chatimall looks up the existing account by phone and sends a recovery code only to its already-verified email. The flow does not reveal whether a number is registered, does not accept a replacement email, and does not create or change account details.
 

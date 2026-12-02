@@ -1797,7 +1797,7 @@ export default function AdminPanel({ onBack }: AdminPanelProps) {
                         <span className="text-brand-700 font-bold">
                           {selectedUser.phone ? selectedUser.phone.slice(0, 4) : '+234'}
                         </span>{' '}
-                        (Verified via SMS Gateway)
+                        (Verified through email)
                       </p>
                       <p className="text-[11px] text-ink-mute">
                         Last Active Session: {formatChatTime(selectedUser.last_seen)}

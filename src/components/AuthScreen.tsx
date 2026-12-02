@@ -55,17 +55,19 @@ const inputCls =
 const btnCls =
   'w-full py-4 rounded-full bg-[#0fa958] text-white font-bold text-[15px] disabled:opacity-50 flex items-center justify-center gap-2 shadow-[0_10px_22px_rgba(15,169,88,0.28)] hover:brightness-105 active:scale-[0.99] transition';
 
-/** Phone number → email OTP (verified by the Chatimall server). */
+/** Email or phone account sign-in, plus linked-device access. */
 export function AuthScreen() {
   const {
     requestPhoneEmailOtp,
     verifyPhoneEmailOtp,
     requestPhoneRecoveryOtp,
     verifyPhoneRecoveryOtp,
+    requestEmailOtp,
+    verifyEmailOtp,
     completeLinkedSignIn,
   } = useAuth();
   const [devCode, setDevCode] = useState<string | null>(null);
-  const [loginMethod, setLoginMethod] = useState<'phone' | 'device'>('phone');
+  const [loginMethod, setLoginMethod] = useState<'email' | 'phone' | 'device'>('email');
   const [step, setStep] = useState<'phone' | 'email' | 'otp'>('phone');
   const [phoneInput, setPhoneInput] = useState('');
   const [phone, setPhone] = useState('');
@@ -75,6 +77,7 @@ export function AuthScreen() {
   const [pin, setPin] = useState('');
   const [secondFactorRequired, setSecondFactorRequired] = useState(false);
   const [phoneRecoveryMode, setPhoneRecoveryMode] = useState(false);
+  const [emailLoginMode, setEmailLoginMode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
@@ -198,6 +201,7 @@ export function AuthScreen() {
     setPin('');
     setSecondFactorRequired(false);
     setPhoneRecoveryMode(false);
+    setEmailLoginMode(false);
     setStep('email');
   };
 
@@ -217,6 +221,34 @@ export function AuthScreen() {
       setPin('');
       setSecondFactorRequired(false);
       setPhoneRecoveryMode(false);
+      setEmailLoginMode(false);
+      setStep('otp');
+      setCooldown(30);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send the verification email.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendEmailLoginCode = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setError(null);
+    const normalized = emailInput.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+      setError('Enter a valid email address.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await requestEmailOtp(normalized);
+      setDevCode(res.devCode ?? null);
+      setEmail(normalized);
+      setCode('');
+      setPin('');
+      setSecondFactorRequired(false);
+      setPhoneRecoveryMode(false);
+      setEmailLoginMode(true);
       setStep('otp');
       setCooldown(30);
     } catch (err) {
@@ -238,6 +270,7 @@ export function AuthScreen() {
       setPin('');
       setSecondFactorRequired(false);
       setPhoneRecoveryMode(true);
+      setEmailLoginMode(false);
       setStep('otp');
       setCooldown(30);
     } catch (err) {
@@ -264,10 +297,12 @@ export function AuthScreen() {
     try {
       if (phoneRecoveryMode) {
         await verifyPhoneRecoveryOtp(phone, code.trim(), secondFactorRequired ? pin : undefined);
+      } else if (emailLoginMode) {
+        await verifyEmailOtp(email, code.trim(), secondFactorRequired ? pin : undefined);
       } else {
         await verifyPhoneEmailOtp(phone, email, code.trim(), secondFactorRequired ? pin : undefined);
       }
-      trackLogin(phoneRecoveryMode ? 'phone_recovery' : 'phone');
+      trackLogin(phoneRecoveryMode ? 'phone_recovery' : emailLoginMode ? 'email' : 'phone');
       // on success the auth context takes over and the app opens
     } catch (err) {
       if (err instanceof ApiError && err.code === 'SECOND_FACTOR_REQUIRED') {
@@ -286,7 +321,19 @@ export function AuthScreen() {
   return (
     <Shell wide={loginMethod === 'device'}>
       {step === 'phone' && (
-        <div className="mx-auto mb-7 grid w-full max-w-[300px] grid-cols-2 gap-1 rounded-full bg-[#edf1ee] p-1" role="group" aria-label="Choose sign-in method">
+        <div className="mx-auto mb-7 grid w-full max-w-[380px] grid-cols-3 gap-1 rounded-full bg-[#edf1ee] p-1" role="group" aria-label="Choose sign-in method">
+          <button
+            type="button"
+            aria-pressed={loginMethod === 'email'}
+            onClick={() => {
+              setLoginMethod('email');
+              setLinkChallenge(null);
+              setError(null);
+            }}
+            className={`flex items-center justify-center gap-2 rounded-full px-2 py-2.5 text-sm font-semibold transition-colors ${loginMethod === 'email' ? 'bg-white text-[#0d9460] shadow-sm' : 'text-[#5c6864] hover:text-ink'}`}
+          >
+            <Mail className="h-4 w-4 shrink-0" /> Email
+          </button>
           <button
             type="button"
             aria-pressed={loginMethod === 'phone'}
@@ -313,6 +360,35 @@ export function AuthScreen() {
           </button>
         </div>
       )}
+
+      {step === 'phone' && loginMethod === 'email' ? (
+        <form onSubmit={sendEmailLoginCode} className="space-y-6">
+          <div className="text-center">
+            <h1 className="text-[24px] font-extrabold leading-tight tracking-[-0.03em] text-[#16241e]">
+              Sign in with email
+            </h1>
+            <p className="mt-2 text-[14.5px] leading-relaxed text-[#68746d]">
+              We'll email a one-time code to the verified address on your account.
+            </p>
+          </div>
+          <div className="relative">
+            <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9aa59f]" />
+            <input
+              autoFocus
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={emailInput}
+              onChange={(event) => setEmailInput(event.target.value)}
+              className={`${inputCls} pl-11`}
+            />
+          </div>
+          {error && <p role="alert" className="text-center text-[13px] font-semibold text-rose-600">{error}</p>}
+          <button type="submit" disabled={busy} className={btnCls}>
+            {busy && <Loader2 className="w-4 h-4 animate-spin" />} Send code
+          </button>
+        </form>
+      ) : null}
 
       {step === 'phone' && loginMethod === 'phone' ? (
         <form onSubmit={sendCode} className="space-y-6">
@@ -542,7 +618,9 @@ export function AuthScreen() {
             <p className="mt-2 text-[14.5px] leading-relaxed text-[#68746d]">
               {phoneRecoveryMode
                 ? `If this number has an account with a verified email, a code was sent to that email. Phone +${phone.replace(/^\+/, '')}`
-                : <>Enter the code we sent to <span className="font-semibold text-[#3c4843]">{email}</span> for phone <span className="font-mono font-semibold text-[#3c4843]">+{phone.replace(/^\+/, '')}</span>.</>}
+                : emailLoginMode
+                  ? <>Enter the code we sent to <span className="font-semibold text-[#3c4843]">{email}</span>.</>
+                  : <>Enter the code we sent to <span className="font-semibold text-[#3c4843]">{email}</span> for phone <span className="font-mono font-semibold text-[#3c4843]">+{phone.replace(/^\+/, '')}</span>.</>}
             </p>
             {devCode && (
               <p className="mt-2 text-xs text-amber-700">Dev mode: your code is <b className="tabular-nums">{devCode}</b></p>
@@ -594,7 +672,9 @@ export function AuthScreen() {
           <button
             type="button"
             disabled={cooldown > 0 || busy}
-            onClick={() => phoneRecoveryMode ? void recoverWithPhone() : void sendPhoneEmailCode()}
+            onClick={() => phoneRecoveryMode
+              ? void recoverWithPhone()
+              : emailLoginMode ? void sendEmailLoginCode() : void sendPhoneEmailCode()}
             className="w-full text-center text-[13px] font-semibold text-[#0d9460] transition disabled:text-[#8a968f]"
           >
             {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}

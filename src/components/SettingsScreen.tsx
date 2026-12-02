@@ -101,7 +101,7 @@ export default function SettingsScreen({
   onOpenAdmin,
 }: SettingsScreenProps) {
   const { appName } = useBranding();
-  const { profile: authProfile, requestOtp, refreshProfile, updateProfile, uploadAvatar } = useAuth();
+  const { profile: authProfile, refreshProfile, updateProfile, uploadAvatar } = useAuth();
   const [profile, setProfile] = useState<UserProfile>({
     name: authProfile?.name ?? '',
     bio: authProfile?.bio ?? '',
@@ -567,18 +567,14 @@ export default function SettingsScreen({
   };
 
   const beginTwoFactorSetup = async (enabled: boolean) => {
-    if (!authProfile?.phone) {
-      showToast('A phone number is required for account verification');
-      return;
-    }
     setPreparingTwoFactor(true);
     try {
-      const response = await requestOtp(`+${authProfile.phone}`);
+      const response = await api<{ ok: boolean; dev_code?: string }>('/api/me/security/two-factor/request');
       setTwoFactorIntent(enabled);
       setTwoFactorCode('');
       setTwoFactorPin('');
       setTwoFactorCurrentPin('');
-      setTwoFactorDevCode(response.devCode ?? null);
+      setTwoFactorDevCode(response.dev_code ?? null);
       setActiveModal('two-factor');
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Could not send a verification code');
@@ -1382,7 +1378,7 @@ export default function SettingsScreen({
           onClose={() => setActiveModal('security')}
         >
           <form onSubmit={(event) => void submitTwoFactorSetup(event)} className="space-y-3">
-            <p className="text-xs text-ink-mute">Verify your phone number with the SMS code to {twoFactorIntent ? 'set' : 'change'} account protection.</p>
+            <p className="text-xs text-ink-mute">Verify your email address with the code to {twoFactorIntent ? 'set' : 'change'} account protection.</p>
             {twoFactorDevCode && <p className="text-xs text-amber-700">Dev code: <b>{twoFactorDevCode}</b></p>}
             <input
               required
@@ -1391,7 +1387,7 @@ export default function SettingsScreen({
               maxLength={8}
               value={twoFactorCode}
               onChange={(event) => setTwoFactorCode(event.target.value.replace(/\D/g, ''))}
-              placeholder="SMS verification code"
+              placeholder="Email verification code"
               className="w-full rounded-xl border border-paper-line bg-paper-mist px-3 py-2.5 text-center text-sm tabular-nums"
             />
             {twoFactorIntent ? (
