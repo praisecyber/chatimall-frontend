@@ -17,6 +17,10 @@ android/
 .gradle/
 google-services.json
 
+# Android signing keystores (never commit private keys)
+*.jks
+*.keystore
+
 # Source maps (optional, if generated and large)
 *.map
 
