@@ -1,4 +1,42 @@
-export type Screen = 'chats' | 'status' | 'calls' | 'channels' | 'groups' | 'market' | 'settings' | 'admin';
+export type Screen = 'chats' | 'status' | 'calls' | 'channels' | 'groups' | 'market' | 'social' | 'settings' | 'admin';
+
+/** ---- Social network (one post, many platforms) ---- */
+export type SocialPlatformId = 'x' | 'facebook' | 'instagram' | 'tiktok' | 'linkedin' | 'youtube' | 'whatsapp';
+
+export type SocialPostStatus = 'draft' | 'scheduled' | 'publishing' | 'published' | 'partial' | 'failed';
+
+export type SocialMediaType = 'text' | 'image' | 'video';
+
+/** Output shape the video is rendered in when cross-posting. */
+export type SocialVideoFormat = '9:16' | '16:9' | '1:1' | '4:5';
+
+/** One platform inside a post: whether it is switched on, its own caption and last publish result. */
+export interface SocialPlatformTarget {
+  platformId: SocialPlatformId;
+  enabled: boolean;
+  /** Per-platform caption override; falls back to the shared post text when empty. */
+  caption: string;
+  status: SocialPostStatus;
+  error?: string | null;
+}
+
+export interface SocialPost {
+  id: string;
+  /** The shared message sent to every enabled platform. */
+  text: string;
+  mediaType: SocialMediaType;
+  mediaName: string | null;
+  mediaUrl: string | null;
+  /** Render format for video posts (9:16 vertical, 16:9 landscape, ...). */
+  videoFormat: SocialVideoFormat;
+  targets: SocialPlatformTarget[];
+  /** ISO timestamp for planned posts; null means "publish immediately". */
+  scheduledAt: string | null;
+  status: SocialPostStatus;
+  /** Automatically retry platforms that fail. */
+  autoRetry: boolean;
+  createdAt: string;
+}
 
 export interface Chat {
   id: string;
