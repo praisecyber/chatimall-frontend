@@ -23,34 +23,102 @@ import CountryFlag from '@/components/CountryFlag';
 import { trackLogin, trackSignUp } from '@/lib/analytics';
 import { useBranding } from '@/lib/useBranding';
 
-function Shell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
+function Shell({
+  children,
+  wide = false,
+  split = false,
+}: {
+  children: React.ReactNode;
+  wide?: boolean;
+  split?: boolean;
+}) {
   return (
-    <div className="flex min-h-[100svh] w-full flex-col bg-[#f7f8f6] text-ink">
-      <div className="flex min-w-0 flex-1 flex-col px-4 py-6 sm:px-8 sm:py-8">
-        <main className={`mx-auto flex w-full flex-1 flex-col items-center justify-center py-6 ${wide ? 'max-w-[860px]' : 'max-w-[420px]'}`}>
-          <div className="mb-7 flex flex-col items-center gap-3.5 text-center">
-            <div className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-[#e6f5ed] shadow-[0_6px_20px_rgba(15,169,88,0.12)]">
-              <BrandMark size={46} />
+    <div className="relative flex min-h-[100svh] w-full flex-col overflow-hidden bg-[#f3f8f5] text-ink">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-32 -top-40 h-[26rem] w-[26rem] rounded-full bg-emerald-200/25 blur-3xl" />
+        <div className="absolute -bottom-48 -right-28 h-[30rem] w-[30rem] rounded-full bg-lime-100/45 blur-3xl" />
+        <div className="absolute inset-0 opacity-[0.18] [background-image:radial-gradient(#8aab98_0.7px,transparent_0.7px)] [background-size:22px_22px]" />
+      </div>
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col px-4 py-5 sm:px-8 sm:py-8">
+        <main
+          className={`mx-auto grid w-full flex-1 items-center gap-8 py-5 ${
+            split
+              ? 'max-w-[1080px] grid-cols-1 lg:grid-cols-[1fr_0.92fr] lg:gap-14'
+              : wide
+                ? 'max-w-[900px]'
+                : 'max-w-[460px]'
+          }`}
+        >
+          {split && (
+            <section className="hidden max-w-[440px] flex-col items-start lg:flex">
+              <div className="flex items-center gap-3">
+                <div className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-white shadow-[0_12px_30px_rgba(21,102,60,0.12)] ring-1 ring-emerald-900/5">
+                  <BrandMark size={40} />
+                </div>
+                <div>
+                  <div className="text-[21px] font-extrabold leading-none tracking-[-0.04em] text-[#14231c]">Chatimall</div>
+                  <div className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#718178]">Say it. Grow it.</div>
+                </div>
+              </div>
+              <div className="mt-14 inline-flex items-center gap-2 rounded-full border border-emerald-900/5 bg-white/75 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#168253] shadow-sm">
+                <ShieldCheck className="h-4 w-4" />
+                Secure account access
+              </div>
+              <h2 className="mt-6 text-[clamp(2.6rem,5vw,4.1rem)] font-extrabold leading-[1.02] tracking-[-0.065em] text-[#14231c]">
+                Good to have
+                <br />
+                you back.
+              </h2>
+              <p className="mt-5 max-w-[390px] text-[16px] leading-7 text-[#66756c]">
+                Keep your conversations close. Sign in with your phone and we’ll send a one-time verification code to your email.
+              </p>
+              <div className="mt-9 grid gap-3">
+                <div className="flex items-center gap-3 rounded-2xl border border-white/80 bg-white/65 px-4 py-3.5 shadow-sm">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e9f7ef] text-[#0d9460]">
+                    <Mail className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <div className="text-sm font-bold text-[#25382d]">A code sent to your email</div>
+                    <div className="mt-0.5 text-xs text-[#7b8981]">No password to remember</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 rounded-2xl border border-white/80 bg-white/65 px-4 py-3.5 shadow-sm">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e9f7ef] text-[#0d9460]">
+                    <Smartphone className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <div className="text-sm font-bold text-[#25382d]">Your number keeps you connected</div>
+                    <div className="mt-0.5 text-xs text-[#7b8981]">Quick, familiar account recovery</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+          <div className="w-full">
+            <div className={`mb-6 flex flex-col items-center gap-3 text-center ${split ? 'lg:hidden' : ''}`}>
+              <div className="flex h-14 w-14 items-center justify-center rounded-[19px] bg-white shadow-[0_8px_24px_rgba(15,169,88,0.12)] ring-1 ring-emerald-900/5">
+                <BrandMark size={38} />
+              </div>
+              <div>
+                <div className="text-[20px] font-extrabold leading-none tracking-[-0.04em] text-[#14231c]">Chatimall</div>
+                <div className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#7b8981]">Say it. Grow it.</div>
+              </div>
             </div>
-            <div>
-              <div className="text-[22px] font-extrabold leading-none tracking-[-0.03em] text-[#14231c]">Chatimall</div>
-              <div className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7b8981]">Say it. Grow it.</div>
+            <div className="relative w-full rounded-[30px] border border-white/90 bg-white/95 p-5 shadow-[0_28px_80px_-38px_rgba(20,67,42,0.28)] ring-1 ring-emerald-950/[0.035] backdrop-blur-xl sm:p-8">
+              <div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/80 to-transparent" />
+              {children}
             </div>
-          </div>
-          <div className="w-full rounded-[28px] border border-[#e7e9e5] bg-white p-6 shadow-[0_12px_40px_rgba(25,45,34,0.06)] sm:p-8">
-            {children}
           </div>
         </main>
-
       </div>
     </div>
   );
 }
 
 const inputCls =
-  'w-full px-4 py-4 rounded-2xl bg-[#f1f3f2] text-ink placeholder-[#9aa59f] text-[15px] font-medium outline-none transition focus:bg-white focus:ring-2 focus:ring-[#0fa958]/25';
+  'w-full rounded-2xl border border-transparent bg-[#f3f6f4] px-4 py-4 text-[15px] font-medium text-ink outline-none transition placeholder:text-[#9aa59f] focus:border-emerald-200 focus:bg-white focus:ring-4 focus:ring-[#0fa958]/10';
 const btnCls =
-  'w-full py-4 rounded-full bg-[#0fa958] text-white font-bold text-[15px] disabled:opacity-50 flex items-center justify-center gap-2 shadow-[0_10px_22px_rgba(15,169,88,0.28)] hover:brightness-105 active:scale-[0.99] transition';
+  'flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0fa958] to-[#07864b] py-4 text-[15px] font-bold text-white shadow-[0_14px_28px_rgba(15,169,88,0.24)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_32px_rgba(15,169,88,0.3)] active:translate-y-0 active:scale-[0.99] disabled:opacity-50';
 
 /** Phone-and-email account sign-in, plus linked-device access. */
 export function AuthScreen() {
@@ -271,9 +339,9 @@ export function AuthScreen() {
   };
 
   return (
-    <Shell wide={loginMethod === 'device'}>
+    <Shell wide={loginMethod === 'device'} split={loginMethod === 'phone'}>
       {step === 'phone' && (
-        <div className="mx-auto mb-7 grid w-full max-w-[380px] grid-cols-2 gap-1 rounded-full bg-[#edf1ee] p-1" role="group" aria-label="Choose sign-in method">
+        <div className="mx-auto mb-7 grid w-full max-w-[380px] grid-cols-2 gap-1.5 rounded-[20px] border border-[#e9efeb] bg-[#f0f5f2] p-1.5" role="group" aria-label="Choose sign-in method">
           <button
             type="button"
             aria-pressed={loginMethod === 'phone'}
@@ -282,7 +350,7 @@ export function AuthScreen() {
               setLinkChallenge(null);
               setError(null);
             }}
-            className={`flex items-center justify-center gap-2 rounded-full px-2 py-2.5 text-sm font-semibold transition-colors ${loginMethod === 'phone' ? 'bg-white text-[#0d9460] shadow-sm' : 'text-[#5c6864] hover:text-ink'}`}
+            className={`flex items-center justify-center gap-2 rounded-2xl px-2 py-3 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${loginMethod === 'phone' ? 'bg-white text-[#0d9460] shadow-[0_4px_12px_rgba(17,71,42,0.08)]' : 'text-[#718078] hover:bg-white/60 hover:text-ink'}`}
           >
             <Smartphone className="h-4 w-4 shrink-0" /> Phone
           </button>
@@ -294,7 +362,7 @@ export function AuthScreen() {
               setLinkChallenge(null);
               setError(null);
             }}
-            className={`flex items-center justify-center gap-2 rounded-full px-2 py-2.5 text-sm font-semibold transition-colors ${loginMethod === 'device' ? 'bg-white text-[#0d9460] shadow-sm' : 'text-[#5c6864] hover:text-ink'}`}
+            className={`flex items-center justify-center gap-2 rounded-2xl px-2 py-3 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${loginMethod === 'device' ? 'bg-white text-[#0d9460] shadow-[0_4px_12px_rgba(17,71,42,0.08)]' : 'text-[#718078] hover:bg-white/60 hover:text-ink'}`}
           >
             <QrCode className="h-4 w-4 shrink-0" /> Link device
           </button>
@@ -302,24 +370,30 @@ export function AuthScreen() {
       )}
 
       {step === 'phone' && loginMethod === 'phone' ? (
-        <form onSubmit={sendPhoneEmailCode} className="space-y-6">
-          <div className="text-center">
-            <h1 className="text-[24px] font-extrabold leading-tight tracking-[-0.03em] text-[#16241e]">
+        <form onSubmit={sendPhoneEmailCode} className="space-y-5">
+          <div className="mb-6 text-center">
+            <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full bg-[#eaf7ef] px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#168253]">
+              <ShieldCheck className="h-3.5 w-3.5" /> Secure sign-in
+            </div>
+            <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.045em] text-[#16241e]">
               Sign in with your phone
             </h1>
-            <p className="mt-2 text-[14.5px] leading-relaxed text-[#68746d]">
+            <p className="mx-auto mt-2 max-w-[330px] text-[14px] leading-relaxed text-[#748178]">
               Enter your phone number and email — we'll send a one-time code to your email. No password needed.
             </p>
           </div>
 
           <div className="space-y-3">
+            <label className="block text-[11px] font-bold uppercase tracking-[0.11em] text-[#53645a]">
+              Phone number
+            </label>
             <div className="flex gap-2">
               {/* Country Selector Trigger */}
               <div className="relative" ref={countryPickerRef}>
                 <button
                   type="button"
                   onClick={() => setShowCountryPicker((prev) => !prev)}
-                  className="flex items-center gap-1.5 rounded-2xl bg-[#f1f3f2] px-3.5 py-4 text-sm font-semibold text-ink transition hover:bg-[#e9edea] select-none"
+                  className="flex items-center gap-1.5 rounded-2xl border border-[#e9efeb] bg-[#f3f6f4] px-3.5 py-4 text-sm font-semibold text-ink transition hover:border-emerald-200 hover:bg-white select-none"
                   title="Select Country"
                   aria-label={`Selected country: ${selectedCountry.name} (${selectedCountry.code})`}
                 >
@@ -401,21 +475,28 @@ export function AuthScreen() {
                   }
                   setPhoneInput(val);
                 }}
-                className="min-w-0 flex-1 rounded-2xl bg-[#f1f3f2] px-4 py-4 text-[15px] font-medium text-ink placeholder-[#9aa59f] outline-none transition focus:bg-white focus:ring-2 focus:ring-[#0fa958]/25"
+                required
+                className="min-w-0 flex-1 rounded-2xl border border-transparent bg-[#f3f6f4] px-4 py-4 text-[15px] font-medium text-ink outline-none transition placeholder:text-[#9aa59f] focus:border-emerald-200 focus:bg-white focus:ring-4 focus:ring-[#0fa958]/10"
               />
             </div>
           </div>
 
-          <div className="relative">
-            <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9aa59f]" />
-            <input
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={emailInput}
-              onChange={(event) => setEmailInput(event.target.value)}
-              className={`${inputCls} pl-11`}
-            />
+          <div className="space-y-2">
+            <label className="block text-[11px] font-bold uppercase tracking-[0.11em] text-[#53645a]">
+              Email address
+            </label>
+            <div className="relative">
+              <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a9a90]" />
+              <input
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={emailInput}
+                onChange={(event) => setEmailInput(event.target.value)}
+                className={`${inputCls} pl-11`}
+                required
+              />
+            </div>
           </div>
 
           {error && <p className="text-center text-[13px] font-semibold text-[#de5b5b]">{error}</p>}
