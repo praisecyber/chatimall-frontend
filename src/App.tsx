@@ -62,7 +62,9 @@ function App() {
   const isMobileLayout = isNative() || isNarrowViewport;
 
   useEffect(() => {
-    document.title = appName;
+    // Keep a descriptive, keyword-rich title rather than replacing index.html's
+    // title with the bare app name once React mounts.
+    document.title = `${appName} | Voice Notes, Live Rooms & Group Chats`;
   }, [appName]);
 
   useEffect(() => {

@@ -520,7 +520,11 @@ function FAQItem({ q, a, initialOpen = false }: { q: string; a: string; initialO
           <ChevronDown className="w-4 h-4 text-[#0F8A5F] pc-faq-toggle-icon transition-transform" />
         )}
       </button>
-      {open && <p className="pc-faq-answer">{a}</p>}
+      {/* Always keep the answer in the DOM (hidden when collapsed) so the text is
+          crawlable by search engines even though only one answer is expanded. */}
+      <p className="pc-faq-answer" hidden={!open}>
+        {a}
+      </p>
     </div>
   );
 }
