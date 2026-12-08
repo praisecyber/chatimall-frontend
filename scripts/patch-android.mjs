@@ -129,6 +129,40 @@ if (!xml.includes('com.google.android.gms.ads.APPLICATION_ID')) {
 writeIfChanged(manifest, originalManifest, xml);
 console.log(`AndroidManifest.xml patched (${added} entries added).`);
 
+// Chatimall launcher icon + splash. The android/ project can be regenerated from scratch by
+// `npx cap add android`, which would otherwise fall back to Capacitor's stock icon and splash, so
+// re-apply the committed branding here to keep every build (local and CI) on-brand.
+const brandingDir = path.join('android-templates', 'branding');
+const resDir = path.join('android', 'app', 'src', 'main', 'res');
+if (fs.existsSync(brandingDir) && fs.existsSync(resDir)) {
+  const copyTree = (from, to) => {
+    fs.mkdirSync(to, { recursive: true });
+    for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+      if (entry.isDirectory()) copyTree(path.join(from, entry.name), path.join(to, entry.name));
+      else fs.copyFileSync(path.join(from, entry.name), path.join(to, entry.name));
+    }
+  };
+  copyTree(brandingDir, resDir);
+
+  const stylesFile = path.join(resDir, 'values', 'styles.xml');
+  const splashStyle =
+    `<style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:background">@android:color/white</item>
+        <item name="windowSplashScreenBackground">@android:color/white</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/chatimall_transparent_splash</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>`;
+  const styles = fs.readFileSync(stylesFile, 'utf8');
+  if (!styles.includes('@drawable/chatimall_transparent_splash')) {
+    const launchStyle = /<style name="AppTheme\.NoActionBarLaunch"[\s\S]*?<\/style>/;
+    if (!launchStyle.test(styles)) {
+      throw new Error('Could not patch the Android splash theme: AppTheme.NoActionBarLaunch not found in styles.xml.');
+    }
+    fs.writeFileSync(stylesFile, styles.replace(launchStyle, splashStyle));
+  }
+  console.log('Chatimall launcher icon and splash branding applied.');
+}
+
 const rootBuildFile = path.join('android', 'build.gradle');
 const originalRootBuild = fs.readFileSync(rootBuildFile, 'utf8');
 const repository = 'maven { url "https://artifact.bytedance.com/repository/AwemeOpenSDK" }';

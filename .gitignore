@@ -12,8 +12,12 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Capacitor / Android build output
-android/
+# Capacitor / Android project
+# The native android/ project is committed so every release keeps the Chatimall icon, splash and
+# manifest. android/.gitignore already excludes its build outputs, local.properties and synced assets.
+android/keystore.properties
+android/.kotlin/
+android/local.properties
 .gradle/
 google-services.json
 
