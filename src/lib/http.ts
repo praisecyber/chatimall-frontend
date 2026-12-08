@@ -1,11 +1,12 @@
 /**
  * Talks to the Chatimall server (Node + MongoDB).
- * - In development the Vite dev server proxies /api and /socket.io to localhost:4000, so API_BASE is empty.
+ * - In development the Vite dev server proxies /api and /socket.io (see vite.config.ts), so
+ *   requests use relative paths and API_BASE is empty. This keeps dev same-origin and avoids CORS.
  * - In the Android app (and any separate hosting) set VITE_API_URL=https://your-server.example.com
  */
 const configuredApiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
 const defaultProductionApiUrl = 'https://chatimall-backend-4.onrender.com';
-export const API_BASE = (configuredApiUrl || (import.meta.env.PROD ? defaultProductionApiUrl : '')).replace(/\/$/, '');
+export const API_BASE = (import.meta.env.PROD ? configuredApiUrl || defaultProductionApiUrl : '').replace(/\/$/, '');
 
 const TOKEN_KEY = 'chatimall_token';
 
