@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, Plus, X, Send, Trash2, Eye, Loader2, Image as ImageIcon, EyeOff, Users, Radio, ShoppingBag } from 'lucide-react';
+import { Camera, Pencil, Plus, X, Send, Trash2, Eye, Loader2, Image as ImageIcon, EyeOff, Users, Radio, ShoppingBag } from 'lucide-react';
 import type { Group, Channel, Listing } from '@/types';
 import {
   ApiError,
@@ -325,11 +325,12 @@ export default function StatusScreen({ onOpenOrders }: { onOpenOrders?: () => vo
   const TabButton = ({ id, label, icon: Icon }: { id: typeof category; label: string; icon: typeof Users }) => (
     <button
       onClick={() => setCategory(id)}
-      className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-bold transition-colors ${
-        category === id ? 'bg-brand-600 text-white shadow-sm' : 'text-ink-mute hover:text-ink'
+      className={`relative flex-1 flex items-center justify-center gap-1.5 py-2.5 text-sm font-bold transition-colors ${
+        category === id ? 'text-wa-teal' : 'text-ink-mute hover:text-ink'
       }`}
     >
       <Icon className="w-4 h-4" /> {label}
+      {category === id && <span className="absolute -bottom-px left-1/4 right-1/4 h-[3px] rounded-full bg-wa-green" />}
     </button>
   );
 
@@ -341,20 +342,9 @@ export default function StatusScreen({ onOpenOrders }: { onOpenOrders?: () => vo
         </div>
       )}
 
-      <div className="bg-paper px-4 pt-12 pb-3 flex-shrink-0 space-y-3">
-        <div className="flex items-center justify-between">
-          <h1 className="text-[26px] font-extrabold text-ink tracking-tight">Status</h1>
-          {category !== 'ads' && (
-            <button
-              onClick={() => void openComposer(composerCategory)}
-              className="w-10 h-10 flex items-center justify-center rounded-full bg-brand-50 hover:bg-brand-100 active:scale-95 text-brand-700 transition-all"
-              title="Add"
-            >
-              <Camera className="w-5 h-5" />
-            </button>
-          )}
-        </div>
-        <div className="flex items-center gap-1 bg-paper-mist p-1 rounded-2xl">
+      <div className="bg-paper px-4 pt-12 flex-shrink-0">
+        <h1 className="text-[26px] font-extrabold text-ink tracking-tight pb-1">Status</h1>
+        <div className="flex items-center border-b border-paper-line">
           <TabButton id="groups" label="Groups" icon={Users} />
           <TabButton id="channels" label="Channels" icon={Radio} />
           <TabButton id="ads" label="Ads" icon={ShoppingBag} />
@@ -364,25 +354,41 @@ export default function StatusScreen({ onOpenOrders }: { onOpenOrders?: () => vo
 
       <div className="flex-1 overflow-y-auto">
         {category === 'status' && (
-          <button
-            onClick={() => (mine ? open(mine) : void openComposer('status'))}
-            className="w-full flex items-center gap-3 px-4 py-3 hover:bg-brand-50 transition-colors text-left"
-          >
-            <div className="relative flex-shrink-0">
-              <div className="w-12 h-12 rounded-full p-0.5 border-2 border-dashed border-brand-500/50">
-                <img src={mine?.avatar || profile?.avatar_url || ''} alt="My status" className="w-full h-full rounded-full object-cover bg-paper-mist" />
+          <div className="flex items-center gap-3 px-4 py-3">
+            <button
+              onClick={() => (mine ? open(mine) : void openComposer('status'))}
+              className="flex flex-1 min-w-0 items-center gap-3 text-left"
+            >
+              <div className="relative flex-shrink-0">
+                <div className={`w-12 h-12 rounded-full p-[3px] ${mine ? 'bg-wa-green' : 'border-2 border-dashed border-ink-faint/60'}`}>
+                  <img src={mine?.avatar || profile?.avatar_url || ''} alt="My status" className="w-full h-full rounded-full object-cover bg-paper-mist" />
+                </div>
+                <div className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-wa-green flex items-center justify-center border-2 border-paper">
+                  <Plus className="w-3.5 h-3.5 text-white" />
+                </div>
               </div>
-              <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-brand-600 flex items-center justify-center border-2 border-paper">
-                <Plus className="w-3 h-3 text-white" />
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold text-[15px] text-ink">My status</div>
+                <div className="text-xs text-ink-mute truncate">
+                  {mine ? `${mine.items.length} update${mine.items.length > 1 ? 's' : ''} · Tap to view` : 'Tap to add a status update'}
+                </div>
               </div>
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold text-sm text-ink">My Status</div>
-              <div className="text-xs text-ink-mute truncate">
-                {mine ? `${mine.items.length} update${mine.items.length > 1 ? 's' : ''} · tap to view` : 'Tap to add a status update'}
-              </div>
-            </div>
-          </button>
+            </button>
+            <button
+              onClick={() => void openComposer('status')}
+              className="w-10 h-10 flex items-center justify-center rounded-full bg-paper-mist hover:bg-paper-deep text-ink-soft active:scale-95 transition-all"
+              title="Text status"
+            >
+              <Pencil className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => void openComposer('status')}
+              className="w-10 h-10 flex items-center justify-center rounded-full bg-paper-mist hover:bg-paper-deep text-ink-soft active:scale-95 transition-all"
+              title="Photo status"
+            >
+              <Camera className="w-4 h-4" />
+            </button>
+          </div>
         )}
 
         {loading && (
@@ -401,7 +407,7 @@ export default function StatusScreen({ onOpenOrders }: { onOpenOrders?: () => vo
 
         {recent.length > 0 && (
           <>
-            <div className="px-4 py-2 text-xs text-ink-faint font-semibold uppercase tracking-wide">Recent updates</div>
+            <div className="px-4 py-2 text-sm font-bold text-wa-teal">Recent updates</div>
             {recent.map((e) => (
               <EntryRow key={e.id} entry={e} onClick={() => open(e)} />
             ))}
@@ -409,7 +415,7 @@ export default function StatusScreen({ onOpenOrders }: { onOpenOrders?: () => vo
         )}
         {seen.length > 0 && (
           <>
-            <div className="px-4 py-2 text-xs text-ink-faint font-semibold uppercase tracking-wide">Viewed updates</div>
+            <div className="px-4 py-2 text-sm font-bold text-ink-faint">Viewed updates</div>
             {seen.map((e) => (
               <EntryRow key={e.id} entry={e} onClick={() => open(e)} />
             ))}
@@ -420,10 +426,13 @@ export default function StatusScreen({ onOpenOrders }: { onOpenOrders?: () => vo
       {category !== 'ads' && (
         <button
           onClick={() => void openComposer(composerCategory)}
-          className="absolute bottom-20 right-4 w-14 h-14 rounded-full bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-lift hover:scale-105 active:scale-95 transition-transform"
+          className="absolute bottom-20 right-4 w-14 h-14 rounded-2xl bg-wa-green flex items-center justify-center shadow-lift hover:scale-105 active:scale-95 transition-transform"
           title="New status"
         >
-          <Plus className="w-6 h-6 text-white" />
+          <Camera className="w-6 h-6 text-white" />
+          <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white flex items-center justify-center shadow">
+            <Plus className="w-3 h-3 text-wa-teal" />
+          </span>
         </button>
       )}
 
@@ -433,8 +442,8 @@ export default function StatusScreen({ onOpenOrders }: { onOpenOrders?: () => vo
           <div className="relative z-10 pt-4 px-4">
             <div className="flex gap-1">
               {active.entry.items.map((it, i) => (
-                <div key={it.id} className="flex-1 h-1 bg-white/20 rounded-full overflow-hidden">
-                  <div className="h-full bg-brand-400" style={{ width: i < active.index ? '100%' : i === active.index ? `${progress}%` : '0%' }} />
+                <div key={it.id} className="flex-1 h-1 bg-white/30 rounded-full overflow-hidden">
+                  <div className="h-full bg-white" style={{ width: i < active.index ? '100%' : i === active.index ? `${progress}%` : '0%' }} />
                 </div>
               ))}
             </div>
@@ -517,7 +526,7 @@ export default function StatusScreen({ onOpenOrders }: { onOpenOrders?: () => vo
                   placeholder={`Reply to ${active.entry.name}...`}
                   className="flex-1 bg-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder-gray-400 outline-none border border-white/15"
                 />
-                <button onClick={() => void sendReply()} className="p-2.5 rounded-full bg-brand-500 text-white hover:scale-105 active:scale-95 transition-all">
+                <button onClick={() => void sendReply()} className="p-2.5 rounded-full bg-wa-green text-white hover:scale-105 active:scale-95 transition-all">
                   <Send className="w-4 h-4" />
                 </button>
               </div>
@@ -635,15 +644,14 @@ export default function StatusScreen({ onOpenOrders }: { onOpenOrders?: () => vo
 function EntryRow({ entry, onClick }: { entry: Entry; onClick: () => void }) {
   const last = entry.items[entry.items.length - 1];
   return (
-    <button onClick={onClick} className="w-full flex items-center gap-3 px-4 py-3 hover:bg-brand-50 transition-colors text-left">
-      <div className={`w-12 h-12 rounded-full p-0.5 flex-shrink-0 ${entry.allViewed ? 'bg-paper-line2' : 'bg-gradient-to-br from-brand-400 to-brand-600'}`}>
+    <button onClick={onClick} className="w-full flex items-center gap-3 px-4 py-3 hover:bg-paper-mist transition-colors text-left">
+      <div className={`w-12 h-12 rounded-full p-[3px] flex-shrink-0 ${entry.allViewed ? 'bg-paper-line2' : 'bg-wa-green'}`}>
         <img src={entry.avatar} alt="" className="w-full h-full rounded-full object-cover border-2 border-paper" />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="font-semibold text-sm truncate text-ink">{entry.name}</div>
+        <div className="font-semibold text-[15px] truncate text-ink">{entry.name}</div>
         <div className="text-xs text-ink-mute truncate">{formatChatTime(last.createdAt)}</div>
       </div>
-      {!entry.allViewed && <div className="w-2.5 h-2.5 rounded-full bg-brand-500 flex-shrink-0" />}
     </button>
   );
 }

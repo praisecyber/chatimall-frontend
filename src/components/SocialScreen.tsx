@@ -1,31 +1,20 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
-  Image as ImageIcon,
-  Video,
+  Share2,
   CalendarClock,
-  Send,
-  AlertTriangle,
-  RefreshCw,
-  Trash2,
-  ChevronDown,
-  Save,
-  Loader2,
   Pencil,
-  Zap,
+  RefreshCw,
+  Video,
+  Bell,
+  BellRing,
+  Check,
+  Sparkles,
 } from 'lucide-react';
-import type {
-  SocialPlatformId,
-  SocialPlatformTarget,
-  SocialPost,
-  SocialPostStatus,
-  SocialMediaType,
-  SocialVideoFormat,
-} from '@/types';
-import { formatChatTime } from '@/lib/format';
+import type { SocialPlatformId, SocialVideoFormat } from '@/types';
 
 /* ------------------------------------------------------------------ */
-/* Platform catalogue (UI prototype: brand glyphs drawn inline)        */
+/* Platform catalogue (brand glyphs drawn inline)                      */
 /* ------------------------------------------------------------------ */
 
 interface PlatformDef {
@@ -90,57 +79,50 @@ const GLYPHS: Record<SocialPlatformId, ReactNode> = {
   ),
 };
 
-const DOT: Record<SocialPostStatus, string> = {
-  draft: 'bg-ink-faint',
-  scheduled: 'bg-amber-500',
-  publishing: 'bg-sky-500',
-  published: 'bg-brand-500',
-  partial: 'bg-amber-500',
-  failed: 'bg-rose-500',
-};
-
-function PlatformIcon({ id, size = 28, statusDot }: { id: SocialPlatformId; size?: number; statusDot?: SocialPostStatus }) {
+function PlatformIcon({ id, size = 28 }: { id: SocialPlatformId; size?: number }) {
   return (
-    <span className="relative inline-flex flex-shrink-0">
-      <span
-        className="inline-flex items-center justify-center rounded-lg"
-        style={{ width: size, height: size, backgroundColor: PLATFORM_BY_ID[id].color }}
-      >
-        <svg viewBox="0 0 24 24" style={{ width: size * 0.58, height: size * 0.58 }} aria-hidden="true">
-          {GLYPHS[id]}
-        </svg>
-      </span>
-      {statusDot && (
-        <span
-          className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-paper ${DOT[statusDot]}`}
-          title={statusDot}
-        />
-      )}
+    <span
+      className="inline-flex items-center justify-center rounded-lg flex-shrink-0"
+      style={{ width: size, height: size, backgroundColor: PLATFORM_BY_ID[id].color }}
+    >
+      <svg viewBox="0 0 24 24" style={{ width: size * 0.58, height: size * 0.58 }} aria-hidden="true">
+        {GLYPHS[id]}
+      </svg>
     </span>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Status + formats                                                    */
+/* Feature list + video formats                                        */
 /* ------------------------------------------------------------------ */
 
-const STATUS_META: Record<SocialPostStatus, { label: string; className: string }> = {
-  draft: { label: 'Draft', className: 'bg-paper-mist text-ink-mute border-paper-line' },
-  scheduled: { label: 'Scheduled', className: 'bg-amber-50 text-amber-700 border-amber-200' },
-  publishing: { label: 'Publishing', className: 'bg-sky-50 text-sky-700 border-sky-200' },
-  published: { label: 'Published', className: 'bg-brand-50 text-brand-700 border-brand-200' },
-  partial: { label: 'Partial', className: 'bg-amber-50 text-amber-700 border-amber-200' },
-  failed: { label: 'Failed', className: 'bg-rose-50 text-rose-600 border-rose-200' },
-};
-
-const STATUS_TEXT: Record<SocialPostStatus, string> = {
-  draft: 'text-ink-mute',
-  scheduled: 'text-amber-700',
-  publishing: 'text-sky-700',
-  published: 'text-brand-700',
-  partial: 'text-amber-700',
-  failed: 'text-rose-600',
-};
+const FEATURES: { icon: typeof Share2; title: string; body: string }[] = [
+  {
+    icon: Share2,
+    title: 'One post, every platform',
+    body: 'Write it once and publish to all seven networks at the same time — no copy-pasting.',
+  },
+  {
+    icon: CalendarClock,
+    title: 'Schedule ahead',
+    body: 'Pick a date and time and let Chatimall release the post for you automatically.',
+  },
+  {
+    icon: Pencil,
+    title: 'Per-platform captions',
+    body: 'Keep one main message, then fine-tune the wording for any single app.',
+  },
+  {
+    icon: RefreshCw,
+    title: 'Auto-retry failures',
+    body: 'If a network rejects a post, Chatimall retries it and flags what still needs attention.',
+  },
+  {
+    icon: Video,
+    title: 'Every video format',
+    body: 'Vertical, landscape, square and portrait — sized correctly for each feed.',
+  },
+];
 
 const VIDEO_FORMATS: { id: SocialVideoFormat; hint: string }[] = [
   { id: '9:16', hint: 'Vertical — TikTok, Shorts, Reels' },
@@ -149,661 +131,132 @@ const VIDEO_FORMATS: { id: SocialVideoFormat; hint: string }[] = [
   { id: '4:5', hint: 'Portrait — Instagram feed' },
 ];
 
-/* ------------------------------------------------------------------ */
-/* Helpers                                                             */
-/* ------------------------------------------------------------------ */
-
-type TargetDraft = { enabled: boolean; caption: string };
-type TargetDrafts = Record<SocialPlatformId, TargetDraft>;
-
-const freshTargets = (): TargetDrafts =>
-  PLATFORMS.reduce((acc, p) => {
-    acc[p.id] = { enabled: true, caption: '' };
-    return acc;
-  }, {} as TargetDrafts);
-
-/** Roll a post's per-platform results up into a single headline status. */
-function deriveStatus(targets: SocialPlatformTarget[]): SocialPostStatus {
-  if (targets.length === 0) return 'draft';
-  if (targets.some((t) => t.status === 'scheduled')) return 'scheduled';
-  if (targets.some((t) => t.status === 'publishing')) return 'publishing';
-  const published = targets.filter((t) => t.status === 'published').length;
-  const failed = targets.filter((t) => t.status === 'failed').length;
-  if (published === targets.length) return 'published';
-  if (failed === targets.length) return 'failed';
-  if (published > 0 && failed > 0) return 'partial';
-  return 'draft';
-}
-
-const toLocalInputValue = (d: Date) => {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
-
-const STORAGE_KEY = 'chatimall.social.posts.v1';
-
-/** Seed data so the list already looks alive on first open. */
-function mockPosts(): SocialPost[] {
-  const base = Date.now();
-  const iso = (ms: number) => new Date(base + ms).toISOString();
-  const targets = (ids: SocialPlatformId[], status: SocialPostStatus): SocialPlatformTarget[] =>
-    ids.map((id) => ({ platformId: id, enabled: true, caption: '', status }));
-  return [
-    {
-      id: 'seed-scheduled',
-      text: 'Launching our new market drop this Friday at 6pm. Full catalogue coming to the app.',
-      mediaType: 'video',
-      mediaName: 'launch-teaser.mp4',
-      mediaUrl: null,
-      videoFormat: '9:16',
-      autoRetry: true,
-      scheduledAt: iso(90 * 60 * 1000),
-      status: 'scheduled',
-      createdAt: iso(-12 * 60 * 1000),
-      targets: targets(['x', 'instagram', 'tiktok', 'youtube'], 'scheduled'),
-    },
-    {
-      id: 'seed-partial',
-      text: 'Weekend special: fresh produce delivered across the city. Order now in the app.',
-      mediaType: 'image',
-      mediaName: 'weekend-menu.jpg',
-      mediaUrl: null,
-      videoFormat: '1:1',
-      autoRetry: false,
-      scheduledAt: null,
-      status: 'partial',
-      createdAt: iso(-3 * 60 * 60 * 1000),
-      targets: [
-        { platformId: 'x', enabled: true, caption: '', status: 'published' },
-        { platformId: 'facebook', enabled: true, caption: '', status: 'failed', error: 'Request timed out.' },
-        { platformId: 'instagram', enabled: true, caption: '', status: 'published' },
-        { platformId: 'linkedin', enabled: true, caption: '', status: 'published' },
-      ],
-    },
-    {
-      id: 'seed-published',
-      text: 'Thank you for 10k downloads. Your feedback shapes every update we ship.',
-      mediaType: 'text',
-      mediaName: null,
-      mediaUrl: null,
-      videoFormat: '16:9',
-      autoRetry: true,
-      scheduledAt: null,
-      status: 'published',
-      createdAt: iso(-26 * 60 * 60 * 1000),
-      targets: targets(['x', 'facebook', 'instagram', 'tiktok', 'linkedin', 'youtube', 'whatsapp'], 'published'),
-    },
-  ];
-}
-
-/* ------------------------------------------------------------------ */
-/* Small UI atoms                                                      */
-/* ------------------------------------------------------------------ */
-
-function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={() => onChange(!on)}
-      className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${on ? 'bg-brand-600' : 'bg-paper-line2'}`}
-    >
-      <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : ''}`} />
-    </button>
-  );
-}
+const NOTIFY_KEY = 'chatimall.social.notify.v1';
 
 /* ------------------------------------------------------------------ */
 /* Screen                                                              */
 /* ------------------------------------------------------------------ */
 
 export default function SocialScreen() {
-  const [tab, setTab] = useState<'compose' | 'posts'>('compose');
-  const [posts, setPosts] = useState<SocialPost[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw) as SocialPost[];
-    } catch {
-      /* ignore corrupted cache */
-    }
-    return mockPosts();
-  });
+  const [notify, setNotify] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+      setNotify(localStorage.getItem(NOTIFY_KEY) === '1');
     } catch {
-      /* storage full / unavailable — prototype keeps working in memory */
+      /* storage unavailable — default to off */
     }
-  }, [posts]);
+  }, []);
 
-  // Composer state
-  const [text, setText] = useState('');
-  const [mediaType, setMediaType] = useState<SocialMediaType>('text');
-  const [mediaName, setMediaName] = useState<string | null>(null);
-  const [videoFormat, setVideoFormat] = useState<SocialVideoFormat>('9:16');
-  const [autoRetry, setAutoRetry] = useState(true);
-  const [targets, setTargets] = useState<TargetDrafts>(freshTargets);
-  const [openOverride, setOpenOverride] = useState<SocialPlatformId | null>(null);
-  const [timing, setTiming] = useState<'now' | 'later'>('now');
-  const [scheduledAt, setScheduledAt] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState<string | null>(null);
-
-  const flash = (m: string) => {
-    setToast(m);
-    window.setTimeout(() => setToast(null), 2500);
-  };
-
-  const enabled = PLATFORMS.filter((p) => targets[p.id].enabled);
-  const scheduledPosts = posts.filter((p) => p.status === 'scheduled');
-  const historyPosts = posts.filter((p) => p.status !== 'scheduled');
-
-  const setTarget = (id: SocialPlatformId, patch: Partial<TargetDraft>) =>
-    setTargets((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
-
-  const setAll = (on: boolean) =>
-    setTargets((prev) => {
-      const next = { ...prev };
-      PLATFORMS.forEach((p) => {
-        next[p.id] = { ...next[p.id], enabled: on };
-      });
-      return next;
-    });
-
-  const resetComposer = () => {
-    setText('');
-    setMediaType('text');
-    setMediaName(null);
-    setVideoFormat('9:16');
-    setAutoRetry(true);
-    setTargets(freshTargets());
-    setOpenOverride(null);
-    setTiming('now');
-    setScheduledAt('');
-    setError(null);
-  };
-
-  const pickMedia = (type: 'image' | 'video') => (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) {
-      setMediaName(f.name);
-      setMediaType(type);
+  const onNotify = () => {
+    if (notify) return;
+    try {
+      localStorage.setItem(NOTIFY_KEY, '1');
+    } catch {
+      /* ignore */
     }
-    e.target.value = '';
+    setNotify(true);
+    setToast("You're on the list — we'll let you know when Social goes live.");
+    window.setTimeout(() => setToast(null), 3000);
   };
-
-  const validate = (): string | null => {
-    if (!text.trim() && !mediaName) return 'Write a message or attach a photo/video.';
-    if (enabled.length === 0) return 'Turn on at least one platform.';
-    if (timing === 'later') {
-      if (!scheduledAt) return 'Pick a date and time to schedule.';
-      if (new Date(scheduledAt).getTime() <= Date.now()) return 'Scheduled time must be in the future.';
-    }
-    return null;
-  };
-
-  const publish = (kind: 'now' | 'later' | 'draft') => {
-    if (kind === 'draft') {
-      if (!text.trim() && !mediaName && enabled.length === 0) {
-        setError('Nothing to save yet.');
-        return;
-      }
-    } else {
-      const problem = validate();
-      if (problem) {
-        setError(problem);
-        return;
-      }
-    }
-
-    setError(null);
-    setBusy(true);
-    window.setTimeout(() => {
-      const status: SocialPostStatus = kind === 'draft' ? 'draft' : kind === 'later' ? 'scheduled' : 'published';
-      const post: SocialPost = {
-        id: `post-${Date.now()}`,
-        text: text.trim(),
-        mediaType,
-        mediaName,
-        mediaUrl: null,
-        videoFormat,
-        autoRetry,
-        scheduledAt: kind === 'later' ? new Date(scheduledAt).toISOString() : null,
-        status,
-        createdAt: new Date().toISOString(),
-        targets: enabled.map((p) => ({
-          platformId: p.id,
-          enabled: true,
-          caption: targets[p.id].caption.trim(),
-          status,
-        })),
-      };
-      setPosts((prev) => [post, ...prev]);
-      resetComposer();
-      setBusy(false);
-      setTab('posts');
-      flash(kind === 'draft' ? 'Draft saved.' : kind === 'later' ? 'Post scheduled.' : 'Posted to all selected platforms.');
-    }, 600);
-  };
-
-  const retryTarget = (postId: string, platformId: SocialPlatformId) => {
-    setPosts((prev) =>
-      prev.map((p) => {
-        if (p.id !== postId) return p;
-        const next = p.targets.map((t) =>
-          t.platformId === platformId ? { ...t, status: 'published' as SocialPostStatus, error: null } : t
-        );
-        return { ...p, targets: next, status: deriveStatus(next) };
-      })
-    );
-    flash(`Retried ${PLATFORM_BY_ID[platformId].name}.`);
-  };
-
-  const retryFailed = (postId: string) => {
-    setPosts((prev) =>
-      prev.map((p) => {
-        if (p.id !== postId) return p;
-        const next = p.targets.map((t) =>
-          t.status === 'failed' ? { ...t, status: 'published' as SocialPostStatus, error: null } : t
-        );
-        return { ...p, targets: next, status: deriveStatus(next) };
-      })
-    );
-    flash('Retried failed platforms.');
-  };
-
-  const publishNow = (postId: string) => {
-    setPosts((prev) =>
-      prev.map((p) => {
-        if (p.id !== postId) return p;
-        const next = p.targets.map((t) => ({ ...t, status: 'published' as SocialPostStatus, error: null }));
-        return { ...p, targets: next, status: 'published', scheduledAt: null };
-      })
-    );
-    flash('Post published now.');
-  };
-
-  const removePost = (postId: string) => setPosts((prev) => prev.filter((p) => p.id !== postId));
 
   return (
     <div className="flex flex-col h-full relative select-none bg-paper">
       {toast && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold shadow-xl">
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold shadow-xl text-center max-w-[80%]">
           {toast}
         </div>
       )}
 
       {/* Header */}
-      <div className="bg-paper px-4 pt-12 pb-3 flex-shrink-0 space-y-3">
-        <div>
-          <h1 className="text-[26px] font-extrabold text-ink tracking-tight">Social</h1>
-          <p className="text-xs text-ink-mute">One post, every platform — now or on a schedule.</p>
-        </div>
-        <div className="flex items-center gap-1 bg-paper-mist p-1 rounded-2xl">
-          <button
-            onClick={() => setTab('compose')}
-            className={`flex-1 py-2 rounded-xl text-sm font-bold transition-colors ${
-              tab === 'compose' ? 'bg-brand-600 text-white shadow-sm' : 'text-ink-mute hover:text-ink'
-            }`}
-          >
-            Compose
-          </button>
-          <button
-            onClick={() => setTab('posts')}
-            className={`flex-1 py-2 rounded-xl text-sm font-bold transition-colors ${
-              tab === 'posts' ? 'bg-brand-600 text-white shadow-sm' : 'text-ink-mute hover:text-ink'
-            }`}
-          >
-            Posts{scheduledPosts.length > 0 ? ` (${scheduledPosts.length})` : ''}
-          </button>
-        </div>
+      <div className="bg-paper px-4 pt-12 pb-3 flex-shrink-0">
+        <h1 className="text-[26px] font-extrabold text-ink tracking-tight">Social</h1>
+        <p className="text-xs text-ink-mute">One post, every platform — coming soon.</p>
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 pb-8">
-        {tab === 'compose' ? (
-          <>
-            {/* Message */}
-            <section className="rounded-2xl border border-paper-line bg-paper shadow-soft p-3.5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-ink">Message</h2>
-                <span className={`text-[11px] font-semibold ${text.length > 280 ? 'text-amber-600' : 'text-ink-faint'}`}>
-                  {text.length}/280
-                </span>
-              </div>
-              <textarea
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                rows={4}
-                placeholder="Write one message to share everywhere..."
-                className="w-full p-3 rounded-2xl bg-paper-mist border border-transparent focus:bg-white focus:border-brand-600/30 text-ink text-sm outline-none resize-none transition-colors"
-              />
-              {mediaName && (
-                <div className="flex items-center justify-between text-xs text-brand-700 bg-brand-50 rounded-xl px-3 py-2">
-                  <span className="truncate">
-                    {mediaType === 'video' ? 'Video' : 'Photo'}: {mediaName}
-                  </span>
-                  <button
-                    onClick={() => {
-                      setMediaName(null);
-                      setMediaType('text');
-                    }}
-                    className="text-ink-mute hover:text-ink ml-2 flex-shrink-0"
-                  >
-                    Remove
-                  </button>
-                </div>
-              )}
-              <div className="flex items-center gap-2">
-                <label className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-paper-mist hover:bg-brand-50 text-xs text-ink font-semibold cursor-pointer">
-                  <ImageIcon className="w-4 h-4 text-brand-600" /> Photo
-                  <input type="file" accept="image/*" hidden onChange={pickMedia('image')} />
-                </label>
-                <label className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-paper-mist hover:bg-brand-50 text-xs text-ink font-semibold cursor-pointer">
-                  <Video className="w-4 h-4 text-brand-600" /> Video
-                  <input type="file" accept="video/*" hidden onChange={pickMedia('video')} />
-                </label>
-              </div>
+        {/* Hero */}
+        <section className="rounded-3xl border border-brand-200 bg-gradient-to-b from-brand-50 to-paper shadow-soft p-5 text-center">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-600 text-white text-[11px] font-bold uppercase tracking-wide">
+            <Sparkles className="w-3.5 h-3.5" /> Coming soon
+          </span>
+          <h2 className="mt-3 text-xl font-extrabold text-ink leading-tight">Post everywhere at once</h2>
+          <p className="mt-1.5 text-sm text-ink-mute leading-snug">
+            Compose a single update and publish it to all your social networks — now or on a schedule — right
+            from Chatimall.
+          </p>
 
-              {mediaType === 'video' && (
-                <div className="space-y-2 pt-1">
-                  <div className="text-xs font-semibold text-ink-mute">Video format</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {VIDEO_FORMATS.map((f) => (
-                      <button
-                        key={f.id}
-                        onClick={() => setVideoFormat(f.id)}
-                        className={`text-left px-3 py-2 rounded-xl border transition-colors ${
-                          videoFormat === f.id ? 'border-brand-600 bg-brand-50' : 'border-paper-line bg-paper-mist hover:bg-brand-50/60'
-                        }`}
-                      >
-                        <div className="text-sm font-bold text-ink">{f.id}</div>
-                        <div className="text-[10px] text-ink-mute leading-tight">{f.hint}</div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </section>
-
-            {/* Platforms */}
-            <section className="mt-3 rounded-2xl border border-paper-line bg-paper shadow-soft p-3.5 space-y-2">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-ink">Platforms</h2>
-                <div className="flex items-center gap-2 text-[11px] font-semibold">
-                  <span className="text-ink-faint">
-                    {enabled.length} of {PLATFORMS.length} on
-                  </span>
-                  <button onClick={() => setAll(true)} className="text-brand-700 hover:underline">
-                    All
-                  </button>
-                  <button onClick={() => setAll(false)} className="text-ink-mute hover:underline">
-                    None
-                  </button>
-                </div>
-              </div>
-              <div className="divide-y divide-paper-line">
-                {PLATFORMS.map((p) => {
-                  const t = targets[p.id];
-                  return (
-                    <div key={p.id} className="py-2.5">
-                      <div className="flex items-center gap-3">
-                        <PlatformIcon id={p.id} />
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-semibold text-ink truncate">{p.name}</div>
-                          {t.caption.trim() && <div className="text-[11px] text-brand-700 truncate">Custom caption</div>}
-                        </div>
-                        <button
-                          onClick={() => setOpenOverride(openOverride === p.id ? null : p.id)}
-                          className={`p-1.5 rounded-lg transition-colors ${
-                            openOverride === p.id ? 'bg-brand-50 text-brand-700' : 'text-ink-faint hover:text-ink'
-                          }`}
-                          title="Custom caption"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <Toggle on={t.enabled} onChange={(v) => setTarget(p.id, { enabled: v })} label={p.name} />
-                      </div>
-                      {openOverride === p.id && (
-                        <textarea
-                          value={t.caption}
-                          onChange={(e) => setTarget(p.id, { caption: e.target.value })}
-                          rows={2}
-                          placeholder="Optional caption just for this platform..."
-                          className="mt-2 w-full p-2.5 rounded-xl bg-paper-mist border border-transparent focus:bg-white focus:border-brand-600/30 text-ink text-xs outline-none resize-none transition-colors"
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Timing */}
-            <section className="mt-3 rounded-2xl border border-paper-line bg-paper shadow-soft p-3.5 space-y-3">
-              <h2 className="text-sm font-bold text-ink">Timing</h2>
-              <div className="flex items-center gap-1 bg-paper-mist p-1 rounded-2xl">
-                <button
-                  onClick={() => setTiming('now')}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-colors ${
-                    timing === 'now' ? 'bg-brand-600 text-white shadow-sm' : 'text-ink-mute hover:text-ink'
-                  }`}
-                >
-                  <Send className="w-3.5 h-3.5" /> Post now
-                </button>
-                <button
-                  onClick={() => {
-                    setTiming('later');
-                    if (!scheduledAt) setScheduledAt(toLocalInputValue(new Date(Date.now() + 3600_000)));
-                  }}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-colors ${
-                    timing === 'later' ? 'bg-brand-600 text-white shadow-sm' : 'text-ink-mute hover:text-ink'
-                  }`}
-                >
-                  <CalendarClock className="w-3.5 h-3.5" /> Schedule
-                </button>
-              </div>
-              {timing === 'later' && (
-                <input
-                  type="datetime-local"
-                  value={scheduledAt}
-                  min={toLocalInputValue(new Date())}
-                  onChange={(e) => setScheduledAt(e.target.value)}
-                  className="w-full p-3 rounded-2xl bg-paper-mist border border-transparent focus:bg-white focus:border-brand-600/30 text-ink text-sm outline-none transition-colors"
-                />
-              )}
-              <div className="flex items-center gap-3 pt-1">
-                <Toggle on={autoRetry} onChange={setAutoRetry} label="Auto-retry failed platforms" />
-                <div className="flex-1">
-                  <div className="text-xs font-semibold text-ink">Auto-retry failed platforms</div>
-                  <div className="text-[10px] text-ink-mute">Retry automatically if a platform rejects the post.</div>
-                </div>
-              </div>
-            </section>
-
-            {error && <p className="mt-3 text-xs text-rose-600 px-1">{error}</p>}
-
-            {/* Actions */}
-            <div className="mt-3 flex items-center gap-2">
-              <button
-                onClick={() => publish('draft')}
-                disabled={busy}
-                className="flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-paper-mist hover:bg-brand-50 text-ink font-bold text-xs border border-paper-line disabled:opacity-50"
-              >
-                <Save className="w-4 h-4" /> Save draft
-              </button>
-              <button
-                onClick={() => publish(timing === 'later' ? 'later' : 'now')}
-                disabled={busy}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-brand-500 to-brand-700 text-white font-bold text-sm shadow-lift disabled:opacity-50"
-              >
-                {busy ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : timing === 'later' ? (
-                  <CalendarClock className="w-4 h-4" />
-                ) : (
-                  <Send className="w-4 h-4" />
-                )}
-                {timing === 'later' ? 'Schedule post' : 'Post now'}
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            {posts.length === 0 && (
-              <p className="text-center text-xs text-ink-faint px-8 py-10">
-                Nothing here yet. Compose a post to reach every platform at once.
-              </p>
-            )}
-
-            {scheduledPosts.length > 0 && (
-              <>
-                <div className="px-1 pt-4 pb-2 text-xs text-ink-faint font-semibold uppercase tracking-wide">Scheduled</div>
-                {scheduledPosts.map((p) => (
-                  <PostCard
-                    key={p.id}
-                    post={p}
-                    expanded={expanded === p.id}
-                    onToggleExpand={() => setExpanded(expanded === p.id ? null : p.id)}
-                    onRetryTarget={(pid) => retryTarget(p.id, pid)}
-                    onRetryFailed={() => retryFailed(p.id)}
-                    onPublishNow={() => publishNow(p.id)}
-                    onDelete={() => removePost(p.id)}
-                  />
-                ))}
-              </>
-            )}
-
-            {historyPosts.length > 0 && (
-              <>
-                <div className="px-1 pt-4 pb-2 text-xs text-ink-faint font-semibold uppercase tracking-wide">History</div>
-                {historyPosts.map((p) => (
-                  <PostCard
-                    key={p.id}
-                    post={p}
-                    expanded={expanded === p.id}
-                    onToggleExpand={() => setExpanded(expanded === p.id ? null : p.id)}
-                    onRetryTarget={(pid) => retryTarget(p.id, pid)}
-                    onRetryFailed={() => retryFailed(p.id)}
-                    onPublishNow={() => publishNow(p.id)}
-                    onDelete={() => removePost(p.id)}
-                  />
-                ))}
-              </>
-            )}
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Post card                                                           */
-/* ------------------------------------------------------------------ */
-
-function PostCard({
-  post,
-  expanded,
-  onToggleExpand,
-  onRetryTarget,
-  onRetryFailed,
-  onPublishNow,
-  onDelete,
-}: {
-  post: SocialPost;
-  expanded: boolean;
-  onToggleExpand: () => void;
-  onRetryTarget: (platformId: SocialPlatformId) => void;
-  onRetryFailed: () => void;
-  onPublishNow: () => void;
-  onDelete: () => void;
-}) {
-  const meta = STATUS_META[post.status];
-  const hasFailed = post.targets.some((t) => t.status === 'failed');
-  const timeLabel = post.scheduledAt
-    ? `Goes out ${new Date(post.scheduledAt).toLocaleString()}`
-    : formatChatTime(post.createdAt);
-
-  return (
-    <div className="mt-2 rounded-2xl border border-paper-line bg-paper shadow-soft p-3.5">
-      <div className="flex items-start gap-2">
-        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${meta.className}`}>{meta.label}</span>
-        <span className="text-[11px] text-ink-mute ml-auto text-right">{timeLabel}</span>
-      </div>
-
-      {post.text && <p className="mt-2 text-sm text-ink leading-snug line-clamp-3">{post.text}</p>}
-
-      {post.mediaName && (
-        <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-ink-mute bg-paper-mist px-2 py-1 rounded-lg">
-          {post.mediaType === 'video' ? <Video className="w-3.5 h-3.5" /> : <ImageIcon className="w-3.5 h-3.5" />}
-          <span className="truncate max-w-[180px]">{post.mediaName}</span>
-          {post.mediaType === 'video' && <span className="text-ink-faint">· {post.videoFormat}</span>}
-        </div>
-      )}
-
-      <div className="mt-3 flex items-center gap-1.5 flex-wrap">
-        {post.targets.map((t) => (
-          <PlatformIcon key={t.platformId} id={t.platformId} size={22} statusDot={t.status} />
-        ))}
-      </div>
-
-      <div className="mt-3 flex items-center gap-3 flex-wrap">
-        {post.status === 'scheduled' && (
-          <button onClick={onPublishNow} className="text-[11px] font-bold text-brand-700 hover:underline flex items-center gap-1">
-            <Zap className="w-3.5 h-3.5" /> Publish now
-          </button>
-        )}
-        {hasFailed && (
-          <button onClick={onRetryFailed} className="text-[11px] font-bold text-amber-700 hover:underline flex items-center gap-1">
-            <AlertTriangle className="w-3.5 h-3.5" /> Retry failed
-          </button>
-        )}
-        <button onClick={onToggleExpand} className="text-[11px] font-semibold text-ink-mute hover:text-ink ml-auto flex items-center gap-1">
-          {expanded ? 'Hide' : 'Details'}
-          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
-        </button>
-        <button onClick={onDelete} className="text-[11px] font-semibold text-rose-600 hover:opacity-80" title="Delete">
-          <Trash2 className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {expanded && (
-        <div className="mt-3 pt-3 border-t border-paper-line space-y-2">
-          <div className="flex items-center gap-1.5 text-[11px] text-ink-mute">
-            <RefreshCw className="w-3 h-3" /> Auto-retry {post.autoRetry ? 'on' : 'off'}
+          <div className="mt-4 flex items-center justify-center gap-2 flex-wrap">
+            {PLATFORMS.map((p) => (
+              <PlatformIcon key={p.id} id={p.id} size={38} />
+            ))}
           </div>
-          {post.targets.map((t) => (
-            <div key={t.platformId} className="flex items-center gap-2 text-[11px]">
-              <PlatformIcon id={t.platformId} size={18} />
-              <span className="font-semibold text-ink truncate">{PLATFORM_BY_ID[t.platformId].name}</span>
-              <span className={`ml-auto font-bold ${STATUS_TEXT[t.status]}`}>{STATUS_META[t.status].label}</span>
-              {t.status === 'failed' && (
-                <button onClick={() => onRetryTarget(t.platformId)} className="text-brand-700 font-bold hover:underline">
-                  Retry
-                </button>
-              )}
-            </div>
-          ))}
-          {post.targets.some((t) => t.caption.trim()) && (
-            <div className="pt-1 space-y-1.5">
-              <div className="text-[11px] font-semibold text-ink-mute">Custom captions</div>
-              {post.targets
-                .filter((t) => t.caption.trim())
-                .map((t) => (
-                  <div key={t.platformId} className="flex items-start gap-2 text-[11px]">
-                    <PlatformIcon id={t.platformId} size={16} />
-                    <span className="text-ink-mute">{t.caption}</span>
-                  </div>
-                ))}
-            </div>
-          )}
-        </div>
-      )}
+          <p className="mt-3 text-[11px] text-ink-faint">
+            {PLATFORMS.map((p) => p.name).join(' · ')}
+          </p>
+        </section>
+
+        {/* Features */}
+        <section className="mt-4">
+          <div className="px-1 pb-2 text-xs font-bold text-ink-faint uppercase tracking-wide">
+            What you'll be able to do
+          </div>
+          <div className="space-y-2">
+            {FEATURES.map((f) => (
+              <div
+                key={f.title}
+                className="flex items-start gap-3 rounded-2xl border border-paper-line bg-paper shadow-soft p-3.5"
+              >
+                <span className="w-9 h-9 rounded-xl bg-brand-50 flex items-center justify-center flex-shrink-0">
+                  <f.icon className="w-4 h-4 text-brand-600" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-ink">{f.title}</div>
+                  <div className="text-[11px] text-ink-mute leading-snug mt-0.5">{f.body}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Video formats */}
+        <section className="mt-4">
+          <div className="px-1 pb-2 text-xs font-bold text-ink-faint uppercase tracking-wide">
+            Video formats supported
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {VIDEO_FORMATS.map((f) => (
+              <div key={f.id} className="rounded-2xl border border-paper-line bg-paper shadow-soft px-3 py-2.5">
+                <div className="flex items-center gap-1.5">
+                  <Video className="w-3.5 h-3.5 text-brand-600" />
+                  <span className="text-sm font-bold text-ink">{f.id}</span>
+                </div>
+                <div className="text-[10px] text-ink-mute leading-tight mt-0.5">{f.hint}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Notify */}
+        <section className="mt-5">
+          <button
+            onClick={onNotify}
+            disabled={notify}
+            className={`w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl font-bold text-sm shadow-lift transition-colors ${
+              notify
+                ? 'bg-brand-50 text-brand-700 border border-brand-200'
+                : 'bg-gradient-to-r from-brand-500 to-brand-700 text-white'
+            }`}
+          >
+            {notify ? <Check className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
+            {notify ? "You're on the list" : 'Notify me when it launches'}
+          </button>
+          <p className="mt-2 text-center text-[11px] text-ink-faint flex items-center justify-center gap-1">
+            <BellRing className="w-3 h-3" /> We'll send you a notification the moment Social is live.
+          </p>
+        </section>
+      </div>
     </div>
   );
 }

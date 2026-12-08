@@ -18,6 +18,8 @@ export default {
         paper: {
           DEFAULT: '#FFFFFF', tint: '#F6FAF7', mist: '#EEF4F0', line: '#E3ECE6', line2: '#D3E1D8', deep: '#E4EEE8',
         },
+        // WhatsApp-style accents, used by the Status screen to match WhatsApp's look.
+        wa: { green: '#25D366', teal: '#008069', deep: '#075E54', bubble: '#D9FDD3', panel: '#111B21' },
       },
       boxShadow: {
         soft: '0 1px 2px rgba(15,31,23,.04), 0 8px 24px -12px rgba(15,31,23,.14)',
