@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, lazy } from 'react';
 import {
   MessageCircle,
   CircleDashed,
@@ -32,9 +32,11 @@ import MarketplaceScreen from '@/components/MarketplaceScreen';
 import OrdersScreen from '@/components/OrdersScreen';
 import SocialScreen from '@/components/SocialScreen';
 import CallOverlay from '@/components/CallOverlay';
-import AdminPanel from '@/components/AdminPanel';
 import AdBanner from '@/components/AdBanner';
 import { trackScreen } from '@/lib/analytics';
+
+// Admin console is only opened by the owner, so keep it out of the startup bundle.
+const AdminPanel = lazy(() => import('@/components/AdminPanel'));
 
 interface MobileAppProps {
   screen: Screen;

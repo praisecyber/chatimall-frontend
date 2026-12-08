@@ -1,5 +1,4 @@
 import { getGeminiFlashModel } from '@/lib/firebase';
-import { fetchVoiceTranslation } from '@/lib/api';
 
 export interface VoiceTranslationResult {
   transcript: string;

@@ -1,9 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { ArrowLeft, ShieldAlert } from 'lucide-react';
-import LandingPage from '@/components/LandingPage';
-import DownloadPage from '@/components/DownloadPage';
 import MobileApp from '@/components/MobileApp';
-import AdminPanel from '@/components/AdminPanel';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CallProvider } from '@/lib/calls';
 import { isNative, unregisterPush } from '@/lib/native';
@@ -11,6 +8,12 @@ import { maybeCreateScheduledDriveBackup } from '@/lib/backup';
 import { AuthScreen, ProfileSetup, FullScreenSpinner } from '@/components/AuthScreen';
 import { useBranding } from '@/lib/useBranding';
 import type { Screen, Chat } from '@/types';
+
+// Landing, download and admin views are not part of the native app's startup path,
+// so load them on demand to keep the initial bundle (and APK startup) small.
+const LandingPage = lazy(() => import('@/components/LandingPage'));
+const DownloadPage = lazy(() => import('@/components/DownloadPage'));
+const AdminPanel = lazy(() => import('@/components/AdminPanel'));
 
 type View = 'landing' | 'download' | 'app' | 'admin';
 
@@ -227,7 +230,9 @@ function App() {
 export default function Root() {
   return (
     <AuthProvider>
-      <App />
+      <Suspense fallback={<FullScreenSpinner />}>
+        <App />
+      </Suspense>
     </AuthProvider>
   );
 }

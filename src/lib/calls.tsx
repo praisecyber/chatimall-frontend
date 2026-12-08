@@ -395,7 +395,6 @@ export function CallProvider({ children }: { children: ReactNode }) {
       socket.off('call:signal', onSignal);
       socket.off('call:ended', onEnded);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
   useEffect(() => () => apiRef.current.cleanup(null), []);

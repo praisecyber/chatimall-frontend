@@ -16,7 +16,7 @@ export interface WelcomeMusicController {
 }
 
 let sharedAudio: HTMLAudioElement | null = null;
-let sharedListeners: Set<(playing: boolean) => void> = new Set();
+const sharedListeners: Set<(playing: boolean) => void> = new Set();
 let isSharedStopped = false;
 let fadeInterval: ReturnType<typeof setInterval> | null = null;
 

@@ -210,10 +210,8 @@ function WelcomeArtwork({ className = '' }: { className?: string }) {
 
 export function WelcomeScreen({
   onContinue,
-  onLinkDevice,
 }: {
   onContinue: () => void;
-  onLinkDevice?: () => void;
 }) {
   const [selectedLang, setSelectedLang] = useState('English');
   const [langModalOpen, setLangModalOpen] = useState(false);

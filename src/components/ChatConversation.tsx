@@ -114,7 +114,7 @@ export default function ChatConversation({
   onStartCall,
   wallpaper = 'default',
 }: ChatConversationProps) {
-  const { userId, profile } = useAuth();
+  const { userId } = useAuth();
   const [rows, setRows] = useState<DbMessage[]>([]);
   const [peerReadAt, setPeerReadAt] = useState<string | null>(null);
   const [peerTyping, setPeerTyping] = useState(false);

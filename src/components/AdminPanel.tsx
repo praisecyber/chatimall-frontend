@@ -1,7 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import {
   ShieldCheck,
-  ShieldAlert,
   ArrowLeft,
   ArrowRight,
   Rocket,
@@ -9,60 +8,38 @@ import {
   MessageSquare,
   Radio,
   Bell,
-  AlertTriangle,
   Search,
   Plus,
   Trash2,
   Ban,
   CheckCircle,
   RefreshCw,
-  Cpu,
   Send,
   Loader2,
   SlidersHorizontal,
   BarChart3,
   Globe,
   Smartphone,
-  Laptop,
   Clock,
   UserCheck,
   UserX,
   Lock,
   Flag,
   X,
-  Eye,
-  Check,
-  MoreHorizontal,
   Paperclip,
   Smile,
   Image as ImageIcon,
-  Type,
   Phone,
-  Mail,
-  MapPin,
-  ChevronDown,
-  Pause,
-  Play,
-  Settings as SettingsIcon,
-  Bot,
-  Sparkles,
   FileText,
-  Filter,
   Edit3,
   Calendar,
   Activity,
-  Layers,
   Hash,
   PanelRightClose,
   PanelRightOpen,
   Menu,
   Copy,
   Shield,
-  Volume2,
-  Video,
-  Moon,
-  Sun,
-  Zap,
   AlertOctagon,
 } from 'lucide-react';
 import BrandMark from '@/components/BrandMark';
@@ -82,7 +59,6 @@ import {
   deleteAdminChannel,
   sendAdminBroadcast,
   fetchAdminReports,
-  dismissAdminReport,
   actOnAdminReportedMessage,
   fetchAdminSettings,
   updateAdminSettings,
@@ -94,7 +70,6 @@ import type {
   AdminOverviewResponse,
   AdminAnalytics,
   AdminDemographicItem,
-  DemographicUser,
   AdminUserItem,
   AdminChannelItem,
   AdminReportItem,
@@ -243,7 +218,7 @@ export default function AdminPanel({ onBack }: AdminPanelProps) {
   const [showRightDrawer, setShowRightDrawer] = useState(true);
 
   // Core Real Data States (MongoDB Atlas)
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [overview, setOverview] = useState<AdminOverviewResponse | null>(null);
   const [analytics, setAnalytics] = useState<AdminAnalytics>(DEFAULT_ANALYTICS);
   const [settings, setSettings] = useState<AdminSystemSettings>(DEFAULT_SETTINGS);
@@ -297,18 +272,7 @@ export default function AdminPanel({ onBack }: AdminPanelProps) {
   const [broadcastTitle, setBroadcastTitle] = useState('');
   const [broadcastMessage, setBroadcastMessage] = useState('');
   const [broadcastChannelId, setBroadcastChannelId] = useState('');
-  const [broadcastPriority, setBroadcastPriority] = useState<'normal' | 'urgent'>('normal');
   const [broadcasting, setBroadcasting] = useState(false);
-  const [broadcastHistory, setBroadcastHistory] = useState<
-    Array<{
-      id: string;
-      title: string;
-      message: string;
-      destination: string;
-      sentAt: string;
-      priority: 'normal' | 'urgent';
-    }>
-  >([]);
 
   // Settings
   const [savingSettings, setSavingSettings] = useState(false);
@@ -353,7 +317,7 @@ export default function AdminPanel({ onBack }: AdminPanelProps) {
     } finally {
       setLoading(false);
     }
-  }, [profile, selectedUserId]);
+  }, [selectedUserId]);
 
   useEffect(() => {
     void loadRealData();

@@ -26,5 +26,25 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: {
       exclude: ['lucide-react'],
     },
+    build: {
+      // Split large third-party libraries into their own chunks so the app shell
+      // stays small, browsers/Android can cache vendors independently, and no
+      // single bundle grows past the warning threshold.
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            minSize: 20000,
+            groups: [
+              { name: 'firebase', test: /node_modules[\\/](@firebase|firebase)[\\/]/ },
+              { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+              { name: 'lucide', test: /node_modules[\\/]lucide-react[\\/]/ },
+              { name: 'zxing', test: /node_modules[\\/]@zxing[\\/]/ },
+              { name: 'socket', test: /node_modules[\\/](socket\.io-client|engine\.io-client|@socket\.io)[\\/]/ },
+              { name: 'vendor', test: /node_modules[\\/]/ },
+            ],
+          },
+        },
+      },
+    },
   };
 });

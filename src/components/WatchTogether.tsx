@@ -232,7 +232,6 @@ export default function WatchTogether({ roomId, onClose }: Props) {
       ctrlRef.current?.destroy();
       ctrlRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoKey, broadcast]);
 
   const queue = async () => {
