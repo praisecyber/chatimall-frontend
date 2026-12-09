@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Numeric release version (for example 1.0.1)
+        description: Numeric release version (for example 1.01)
         required: true
-        default: "1.0.1"
+        default: "1.01"
         type: string
       release_notes:
         description: Notes shown on the GitHub release
@@ -59,8 +59,8 @@ jobs:
         run: |
           ANDROID_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))
           echo "ANDROID_VERSION_CODE=$ANDROID_VERSION_CODE" >> "$GITHUB_ENV"
-          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
-            echo "::error::Version must be numeric major.minor.patch, such as 1.0.1."
+          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || {
+            echo "::error::Version must be numeric, such as 1.01 or 1.0.1."
             exit 1
           }
           [[ "$ANDROID_VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || {
