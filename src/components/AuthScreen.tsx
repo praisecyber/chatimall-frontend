@@ -57,7 +57,7 @@ function Shell({
                 </div>
                 <div>
                   <div className="text-[21px] font-extrabold leading-none tracking-[-0.04em] text-[#14231c]">Chatimall</div>
-                  <div className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#718178]">Say it. Grow it.</div>
+                  <div className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#718178]">THE SOCIAL NETWORKS</div>
                 </div>
               </div>
               <div className="mt-14 inline-flex items-center gap-2 rounded-full border border-emerald-900/5 bg-white/75 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#168253] shadow-sm">
@@ -101,7 +101,7 @@ function Shell({
               </div>
               <div>
                 <div className="text-[20px] font-extrabold leading-none tracking-[-0.04em] text-[#14231c]">Chatimall</div>
-                <div className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#7b8981]">Say it. Grow it.</div>
+                <div className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#7b8981]">THE SOCIAL NETWORKS</div>
               </div>
             </div>
             <div className="relative w-full rounded-[30px] border border-white/90 bg-white/95 p-5 shadow-[0_28px_80px_-38px_rgba(20,67,42,0.28)] ring-1 ring-emerald-950/[0.035] backdrop-blur-xl sm:p-8">

@@ -37,7 +37,7 @@ const FIREBASE_REMOTE_CONFIG_URL =
 
 const DEFAULT_BRANDING: AdminBranding = {
   appName: 'Chatimall',
-  tagline: 'Say it. Grow it.',
+  tagline: 'THE SOCIAL NETWORKS',
   logoUrl: '',
   splashUrl: '',
 };
