@@ -140,7 +140,7 @@ function LandingPage({
                 <h1 className="pc-hero-title">
                   Stop typing it out. <br />
                   <span className="pc-hero-accent-wrap">
-                    <span className="pc-hero-accent">Just say it.</span>
+                    <span className="pc-hero-accent">Just speak it.</span>
                     <svg
                       className="pc-hero-underline"
                       viewBox="0 0 280 20"
@@ -349,7 +349,7 @@ function LandingPage({
                   </div>
                   <h3 className="pc-moment-title">The quick voice note</h3>
                   <p className="pc-moment-desc">
-                    Say it out loud instead. Record, send, and play voice notes right in your conversations.
+                    Speak it out loud instead. Record, send, and play voice notes right in your conversations.
                   </p>
                 </div>
 
