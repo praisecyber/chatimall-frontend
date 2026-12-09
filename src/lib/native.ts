@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { BiometryType, NativeBiometric } from '@capgo/capacitor-native-biometric';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { api } from '@/lib/http';
+import { isNativeFirebaseReady } from '@/lib/remoteConfig';
 
 export const isNative = (): boolean => Capacitor.isNativePlatform();
 
@@ -12,6 +13,13 @@ let onNotificationOpen: (data: Record<string, string>) => void = () => { };
 let listenersAdded = false;
 
 async function registerGrantedPush(): Promise<void> {
+  // Guard the native Firebase path: without google-services.json the Android Firebase app is never
+  // initialised and `PushNotifications.register()` throws a fatal exception that kills the app
+  // (right after sign-in). Probe first and skip registration instead of crashing.
+  if (!(await isNativeFirebaseReady())) {
+    console.warn('[push] Native Firebase is not configured; skipping push registration.');
+    return;
+  }
   await PushNotifications.createChannel({ id: 'messages', name: 'Messages', importance: 4 });
   await PushNotifications.createChannel({ id: 'calls', name: 'Calls', importance: 5 });
   if (!listenersAdded) {

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "603029306761",
+    "project_id": "chatimall-2623c",
+    "storage_bucket": "chatimall-2623c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:603029306761:android:e653f60127627403a67558",
+        "android_client_info": {
+          "package_name": "com.chatimall.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAkK7VKiG4ggZO3CGhsjhR70C_H9MrN8-o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

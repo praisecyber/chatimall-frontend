@@ -118,6 +118,25 @@ export function initRemoteConfig(): Promise<void> {
   return initPromise;
 }
 
+/**
+ * Whether the *native* Firebase app is initialised on this device.
+ *
+ * The Capacitor Firebase plugins (Analytics, Remote Config, Push) require the Android Firebase SDK
+ * to be configured through `google-services.json` (which supplies `google_app_id`). When it is
+ * missing, calls such as `PushNotifications.register()` throw a fatal native exception that crashes
+ * the whole app. Remote Config's getter is wrapped by its plugin and converted into a rejected
+ * promise instead, so we can probe the condition safely before touching the fatal APIs.
+ */
+export async function isNativeFirebaseReady(): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    await FirebaseRemoteConfig.getAll();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Resolve a flag, preferring a fetched value, then an explicit fallback, then the default. */
 export function getFlag<T extends RemoteFlagValue = RemoteFlagValue>(key: string, fallback?: T): T {
   const value = store[key];

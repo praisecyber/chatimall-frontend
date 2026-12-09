@@ -54,6 +54,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
         shell: bash
         run: |
           ANDROID_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))
@@ -72,6 +73,13 @@ jobs:
           }
           [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_STORE_PASSWORD" && -n "$ANDROID_KEY_PASSWORD" ]] || {
             echo "::error::Android signing secrets are required to publish a production APK."
+            exit 1
+          }
+          # Native Firebase needs google-services.json (google_app_id); without it the signed-in
+          # app crashes when it registers for push. The file is committed, so this only fails if
+          # it is ever removed and the base64 secret fallback is not provided.
+          [[ -f android/app/google-services.json || -n "$ANDROID_GOOGLE_SERVICES_JSON_BASE64" ]] || {
+            echo "::error::android/app/google-services.json is missing and ANDROID_GOOGLE_SERVICES_JSON_BASE64 is not set; the release APK would crash after login."
             exit 1
           }
 

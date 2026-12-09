@@ -20,6 +20,8 @@ android/.kotlin/
 android/local.properties
 .gradle/
 google-services.json
+# Keep the Android Firebase config so the native Firebase SDK initialises in release builds.
+!android/app/google-services.json
 
 # Android signing keystores (never commit private keys)
 *.jks
