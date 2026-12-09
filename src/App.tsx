@@ -65,7 +65,7 @@ function App() {
   useEffect(() => {
     // Keep a descriptive, keyword-rich title rather than replacing index.html's
     // title with the bare app name once React mounts.
-    document.title = `${appName} | THE SOCIAL NETWORK | Voice Notes, Live Rooms & Group Chats`;
+    document.title = `${appName} | The Social Network | Voice Notes, Live Rooms & Group Chats`;
   }, [appName]);
 
   useEffect(() => {
