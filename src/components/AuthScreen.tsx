@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import BrandMark from '@/components/BrandMark';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/authContext';
 import { ApiError, api } from '@/lib/http';
 import { initialsAvatar, normalizePhone } from '@/lib/format';
 import { Country, COUNTRIES, DEFAULT_COUNTRY } from '@/lib/countries';

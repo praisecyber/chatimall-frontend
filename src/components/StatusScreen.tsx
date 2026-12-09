@@ -22,7 +22,7 @@ import {
   requestToBuy,
 } from '@/lib/api';
 import { formatChatTime, initialsAvatar } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/authContext';
 import { trackAdImpression, trackBeginCheckout, trackOrderCreated, trackScreen } from '@/lib/analytics';
 
 const BG: Record<string, string> = {

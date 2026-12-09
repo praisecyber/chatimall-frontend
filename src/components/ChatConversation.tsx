@@ -27,7 +27,7 @@ import {
 import type { Chat, DbMessage, Message, SettingsPreferences } from '@/types';
 import { api } from '@/lib/http';
 import { connectSocket } from '@/lib/socket';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/authContext';
 import { fetchMessages, fetchPeerReadAt, fetchStarredMessages, fetchVoiceTranslation, mapMessage, markRead, sendMedia, sendText, setConversationArchived, setMessageStarred } from '@/lib/api';
 import { decryptMediaUrl, decryptMessageBody, getPeerKeyStatus, trustPeerKey } from '@/lib/e2ee';
 import { formatClock, formatDuration } from '@/lib/format';

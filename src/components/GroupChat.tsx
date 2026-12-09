@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, EyeOff, Flag, Loader2, Send, ShieldCheck, Tv, Users, VoteIcon, X } from 'lucide-react';
 import type { Group, GroupMessage } from '@/types';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/authContext';
 import { connectSocket } from '@/lib/socket';
 import {
   fetchGroup,

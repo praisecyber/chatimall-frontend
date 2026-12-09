@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { CallContext, type CallContextValue } from '@/lib/callsContext';
 import { connectSocket } from '@/lib/socket';
 import { assetUrl } from '@/lib/http';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/authContext';
 import { initialsAvatar } from '@/lib/format';
 import { startRing } from '@/lib/ringtone';
 
@@ -53,21 +54,6 @@ interface SignalPayload {
   call_id: string;
   data: { kind: 'offer' | 'answer' | 'ice'; payload: unknown };
 }
-
-interface CallContextValue {
-  call: CallState;
-  localStream: MediaStream | null;
-  remoteStream: MediaStream | null;
-  startCall: (peer: CallPeer, type: 'voice' | 'video') => Promise<void>;
-  accept: () => Promise<void>;
-  decline: () => Promise<void>;
-  hangup: () => Promise<void>;
-  toggleMute: () => void;
-  toggleCamera: () => void;
-  flipCamera: () => Promise<void>;
-}
-
-const CallContext = createContext<CallContextValue | null>(null);
 
 function iceServers(): RTCIceServer[] {
   const servers: RTCIceServer[] = [
@@ -406,10 +392,4 @@ export function CallProvider({ children }: { children: ReactNode }) {
   );
 
   return <CallContext.Provider value={value}>{children}</CallContext.Provider>;
-}
-
-export function useCall(): CallContextValue {
-  const ctx = useContext(CallContext);
-  if (!ctx) throw new Error('useCall must be used inside <CallProvider>');
-  return ctx;
 }

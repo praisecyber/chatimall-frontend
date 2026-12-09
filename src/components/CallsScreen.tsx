@@ -4,7 +4,7 @@ import type { Call, Chat } from '@/types';
 import type { CallPeer } from '@/lib/calls';
 import { fetchCalls, fetchChats } from '@/lib/api';
 import { connectSocket } from '@/lib/socket';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/authContext';
 
 interface CallsScreenProps {
   onStartCall: (peer: CallPeer, type: 'voice' | 'video') => void;

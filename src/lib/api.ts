@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { Capacitor } from '@capacitor/core';
 import { api, ApiError, assetUrl, storedUrl } from '@/lib/http';
+import { encryptMediaForPeer, encryptTextForPeer, encryptTextForRecipients } from '@/lib/e2ee';
 import { formatChatTime, formatDuration, initialsAvatar } from '@/lib/format';
 import type {
   AdminAnalytics,
@@ -134,7 +135,6 @@ export async function fetchMessages(conversationId: string): Promise<DbMessage[]
 }
 
 export async function sendText(conversationId: string, body: string, peer?: { userId?: string; publicKey?: JsonWebKey | null }): Promise<DbMessage> {
-  const { encryptTextForPeer } = await import('@/lib/e2ee');
   const resolvedPeer = peer?.userId && peer.publicKey
     ? peer
     : await api<{ user_id: string; public_key: JsonWebKey | null }>(`/api/chats/${conversationId}/encryption-key`)
@@ -177,7 +177,6 @@ export async function sendMedia(opts: {
     ? opts.peer
     : { userId: keyInfo!.user_id, publicKey: keyInfo!.public_key };
 
-  const { encryptMediaForPeer } = await import('@/lib/e2ee');
   const encrypted = await encryptMediaForPeer(
     await opts.blob.arrayBuffer(),
     opts.blob.type,
@@ -428,7 +427,6 @@ export async function sendGroupText(
   members: GroupEncryptionMember[],
   myUserId: string
 ): Promise<GroupMessage> {
-  const { encryptTextForRecipients } = await import('@/lib/e2ee');
   const encrypted = await encryptTextForRecipients(body, members.filter((member) => member.user_id !== myUserId).map((member) => ({
     userId: member.user_id,
     publicKey: member.public_key,

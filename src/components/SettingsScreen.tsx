@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/authContext';
 import { useBranding } from '@/lib/useBranding';
 import { api } from '@/lib/http';
 import { authenticateDevice, getDeviceContacts, getPushPermission, isNative, requestPushPermission } from '@/lib/native';

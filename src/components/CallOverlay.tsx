@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Video, VideoOff, PhoneOff, Phone, RefreshCw, Shield } from 'lucide-react';
-import { useCall } from '@/lib/calls';
+import { useCall } from '@/lib/callsContext';
 import { trackCallStarted } from '@/lib/analytics';
 
 function fmt(secs: number) {

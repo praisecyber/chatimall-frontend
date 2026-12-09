@@ -11,7 +11,7 @@ import {
 } from '@/lib/api';
 import { formatChatTime } from '@/lib/format';
 import { connectSocket } from '@/lib/socket';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/authContext';
 
 export default function ChannelsScreen({ onOpenGroup }: { onOpenGroup: (group: Group) => void }) {
   const { userId } = useAuth();

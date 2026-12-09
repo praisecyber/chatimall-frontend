@@ -15,7 +15,7 @@ import {
   sendText,
 } from '@/lib/api';
 import { formatChatTime } from '@/lib/format';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/authContext';
 import { trackBeginCheckout, trackContactSeller, trackOrderCreated, trackViewItem } from '@/lib/analytics';
 
 interface Props {

@@ -19,7 +19,7 @@ import {
   openCheckout,
   syncOrder,
 } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/authContext';
 import { formatChatTime } from '@/lib/format';
 import { trackPurchase } from '@/lib/analytics';
 

@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 import type { Screen, Chat, Group } from '@/types';
 import BrandMark from '@/components/BrandMark';
-import { useAuth } from '@/lib/auth';
-import { useCall } from '@/lib/calls';
+import { useAuth } from '@/lib/authContext';
+import { useCall } from '@/lib/callsContext';
 import { useBranding } from '@/lib/useBranding';
 import { fetchChats } from '@/lib/api';
 import { authenticateDevice, isNative, registerPush } from '@/lib/native';

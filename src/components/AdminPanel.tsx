@@ -43,7 +43,7 @@ import {
   AlertOctagon,
 } from 'lucide-react';
 import BrandMark from '@/components/BrandMark';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/authContext';
 import {
   fetchAdminOverview,
   fetchAdminAnalytics,

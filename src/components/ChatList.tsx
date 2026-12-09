@@ -5,7 +5,7 @@ import { fetchChats, startDirectChat } from '@/lib/api';
 import { normalizePhone } from '@/lib/format';
 import { connectSocket } from '@/lib/socket';
 import BrandMark from '@/components/BrandMark';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/authContext';
 import { useBranding } from '@/lib/useBranding';
 
 interface ChatListProps {

@@ -1,7 +1,8 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { ArrowLeft, ShieldAlert } from 'lucide-react';
 import MobileApp from '@/components/MobileApp';
-import { AuthProvider, useAuth } from '@/lib/auth';
+import { AuthProvider } from '@/lib/auth';
+import { useAuth } from '@/lib/authContext';
 import { CallProvider } from '@/lib/calls';
 import { isNative, unregisterPush } from '@/lib/native';
 import { maybeCreateScheduledDriveBackup } from '@/lib/backup';
