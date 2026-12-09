@@ -246,3 +246,17 @@ jobs:
             --target main \
             --title "Chatimall v$RELEASE_VERSION" \
             --notes "$RELEASE_NOTES"
+
+      # Best-effort: ask Bing/Yandex (and other IndexNow engines) to re-crawl the
+      # updated site. Runs after the release so the new download link already
+      # resolves. continue-on-error keeps a network hiccup from failing the release.
+      - name: Notify search engines (IndexNow)
+        continue-on-error: true
+        shell: bash
+        run: |
+          HOST="praisecyber-chatimall-frontend.vercel.app"
+          KEY="68dcff94809d1c4a861743ab79a13888"
+          curl -sS -X POST "https://api.indexnow.org/indexnow" \
+            -H "Content-Type: application/json; charset=utf-8" \
+            -d "{\"host\":\"$HOST\",\"key\":\"$KEY\",\"keyLocation\":\"https://$HOST/$KEY.txt\",\"urlList\":[\"https://$HOST/\",\"https://$HOST/privacy.html\",\"https://$HOST/terms.html\"]}" \
+            -o /dev/null -w "IndexNow HTTP %{http_code}\n"
