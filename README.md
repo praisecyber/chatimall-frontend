@@ -2,6 +2,11 @@
 
 React + TypeScript + Vite frontend for Chatimall. Deploy target: **Vercel**. Also builds to Android via Capacitor (see [ANDROID.md](file:///C:/Users/PRAISECYBER/Desktop/chatimall_full/frontend/ANDROID.md)).
 
+## Live app
+
+- **Website:** https://praisecyber-chatimall-frontend.vercel.app/
+- **Android APK:** [latest release](https://github.com/praisecyber/chatimall/releases/latest) — voice notes, live group rooms, and anonymous voting.
+
 Sibling repos:
 - `chatimall-backend` — Node/Express + MongoDB API server (chats, users, auth, sockets) → Render
 - `chatimall-translate-service` — Python/ML voice-note translation microservice → independently hosted service (needs ≥ 4 GB RAM)
