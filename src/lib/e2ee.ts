@@ -139,15 +139,7 @@ export async function encryptTextForRecipients(
 
     const { publicKey } = await ensureDeviceKeyPair();
     const senderPublicKey = await crypto.subtle.exportKey('jwk', publicKey);
-    for (const recipient of recipients) {
-        const fingerprint = await keyId(recipient.publicKey!);
-        const pinned = await secureGetItem(peerKeyStorageId(recipient.userId));
-        if (pinned !== fingerprint) {
-            throw new Error(pinned
-                ? 'A group member encryption key changed. Compare and verify every safety code before sending.'
-                : 'Compare and verify every group member safety code before sending.');
-        }
-    }
+    // WhatsApp-style: encrypt and send immediately. No manual key verification step gates sending.
 
     const contentKeyBytes = crypto.getRandomValues(new Uint8Array(32));
     const contentKey = await crypto.subtle.importKey('raw', contentKeyBytes, { name: 'AES-GCM' }, false, ['encrypt']);
@@ -204,12 +196,7 @@ export async function encryptMediaForRecipients(
     if (!recipients.length || recipients.some((recipient) => !recipient.publicKey)) {
         throw new Error('Every group member must publish an encryption key before sending encrypted attachments.');
     }
-    for (const recipient of recipients) {
-        const fingerprint = await keyId(recipient.publicKey!);
-        if (await secureGetItem(peerKeyStorageId(recipient.userId)) !== fingerprint) {
-            throw new Error('Compare and verify every group member safety code before sending.');
-        }
-    }
+    // WhatsApp-style: attachments send immediately. No manual key verification step gates sending.
     const { publicKey } = await ensureDeviceKeyPair();
     const senderPublicKey = await crypto.subtle.exportKey('jwk', publicKey);
     const contentKeyBytes = crypto.getRandomValues(new Uint8Array(32));

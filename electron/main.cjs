@@ -2,6 +2,30 @@ const { app, BrowserWindow, shell } = require('electron');
 
 const APP_URL = new URL('https://praisecyber-chatimall-frontend.vercel.app/');
 
+// Voice/video calls run inside the app window and need the microphone (plus the camera for video).
+// Electron denies media requests by default, and a desktop window has nowhere to show a prompt, so
+// the mic silently fails and calls drop. Grant these permissions programmatically for our own origin.
+const ALLOWED_PERMISSIONS = new Set(['media', 'mediaKeySystem']);
+
+function isAppOrigin(url) {
+  if (!url) return true; // some permission checks omit the origin; the window only ever loads our app
+  try {
+    return new URL(url).origin === APP_URL.origin;
+  } catch {
+    return false;
+  }
+}
+
+function grantMediaPermissions(session) {
+  session.setPermissionRequestHandler((webContents, permission, callback, details) => {
+    const origin = details && details.requestingUrl ? details.requestingUrl : webContents.getURL();
+    callback(ALLOWED_PERMISSIONS.has(permission) && isAppOrigin(origin));
+  });
+  session.setPermissionCheckHandler((_webContents, permission, requestingOrigin) => (
+    ALLOWED_PERMISSIONS.has(permission) && isAppOrigin(requestingOrigin)
+  ));
+}
+
 function openExternalUrl(rawUrl) {
   let url;
   try {
@@ -41,6 +65,8 @@ async function createWindow() {
     openExternalUrl(url);
     return { action: 'deny' };
   });
+
+  grantMediaPermissions(window.webContents.session);
 
   window.webContents.on('will-navigate', (event, targetUrl) => {
     const target = new URL(targetUrl);

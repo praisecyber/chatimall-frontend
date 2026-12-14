@@ -19,8 +19,6 @@ import {
   Image as ImageIcon,
   FileText,
   Loader2,
-  ShieldCheck,
-  X,
   Sparkles,
   Volume2,
 } from 'lucide-react';
@@ -29,7 +27,7 @@ import { api } from '@/lib/http';
 import { connectSocket } from '@/lib/socket';
 import { useAuth } from '@/lib/authContext';
 import { fetchMessages, fetchPeerReadAt, fetchStarredMessages, fetchVoiceTranslation, mapMessage, markRead, sendMedia, sendText, setConversationArchived, setMessageStarred } from '@/lib/api';
-import { decryptMediaUrl, decryptMessageBody, getPeerKeyStatus, trustPeerKey } from '@/lib/e2ee';
+import { decryptMediaUrl, decryptMessageBody } from '@/lib/e2ee';
 import { formatClock, formatDuration } from '@/lib/format';
 import { translateAudioWithGemini, speakTranslatedSpeech } from '@/lib/geminiVoiceTranslation';
 import { trackMessageSent, trackScreen } from '@/lib/analytics';
@@ -129,8 +127,6 @@ export default function ChatConversation({
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showAttachmentMenu, setShowAttachmentMenu] = useState(false);
   const [showConversationMenu, setShowConversationMenu] = useState(false);
-  const [showSafetyCode, setShowSafetyCode] = useState(false);
-  const [peerKeyStatus, setPeerKeyStatus] = useState<{ fingerprint: string; trusted: boolean } | null>(null);
   const [translatedAudio, setTranslatedAudio] = useState<Record<string, string>>({});
   const [geminiTranslations, setGeminiTranslations] = useState<
     Record<string, { transcript: string; translatedText: string; sourceLanguage: string; loading?: boolean }>
@@ -195,25 +191,6 @@ export default function ChatConversation({
   const galleryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!chat.otherUserId || !chat.otherPublicKey || chat.isGroup) {
-      setPeerKeyStatus(null);
-      return;
-    }
-    let active = true;
-    void getPeerKeyStatus(chat.otherUserId, chat.otherPublicKey)
-      .then((status) => {
-        if (active) setPeerKeyStatus(status);
-      })
-      .catch(() => {
-        if (active) setPeerKeyStatus(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [chat.otherUserId, chat.otherPublicKey, chat.isGroup]);
-
 
   const decodeIncomingMessage = useCallback(async (row: DbMessage): Promise<DbMessage> => {
     if (!row.encrypted) return row;
@@ -573,17 +550,6 @@ export default function ChatConversation({
           </div>
         </div>
 
-        {!chat.isGroup && (
-          <button
-            onClick={() => setShowSafetyCode((visible) => !visible)}
-            className={`p-2 rounded-full hover:bg-brand-50 transition-colors ${peerKeyStatus?.trusted ? 'text-brand-600' : 'text-amber-600'}`}
-            title="Verify encryption safety code"
-            aria-label="Verify encryption safety code"
-          >
-            <ShieldCheck className="w-5 h-5" />
-          </button>
-        )}
-
         {/* Video Call Button */}
         <button
           onClick={() => onStartCall('video')}
@@ -625,44 +591,6 @@ export default function ChatConversation({
         )}
       </div>
 
-      {showSafetyCode && !chat.isGroup && (
-        <div className="absolute left-3 right-3 top-24 z-40 rounded-xl border border-paper-line bg-paper p-4 shadow-xl">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-semibold text-ink">Encryption safety code</h3>
-              <p className="mt-1 text-xs text-ink-mute">Compare all groups with this contact over another trusted channel. Messages stay blocked until verified.</p>
-            </div>
-            <button onClick={() => setShowSafetyCode(false)} className="p-1 text-ink-mute" title="Close safety code">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          {peerKeyStatus ? (
-            <>
-              <div className="mt-3 break-all rounded-lg bg-paper-mist p-3 font-mono text-xs leading-6 text-ink">
-                {peerKeyStatus.fingerprint}
-              </div>
-              <div className="mt-2 text-xs font-semibold text-ink-mute">
-                {peerKeyStatus.trusted ? 'Verified on this device' : 'Not verified on this device'}
-              </div>
-              {!peerKeyStatus.trusted && chat.otherUserId && chat.otherPublicKey && (
-                <button
-                  onClick={() => {
-                    void trustPeerKey(chat.otherUserId!, chat.otherPublicKey!).then(() => {
-                      setPeerKeyStatus((current) => current ? { ...current, trusted: true } : current);
-                    }).catch(() => setError('Could not save the verified contact key.'));
-                  }}
-                  className="mt-3 w-full rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white"
-                >
-                  I compared and verified this code
-                </button>
-              )}
-            </>
-          ) : (
-            <p className="mt-3 text-xs text-ink-mute">This contact has not published an encryption key.</p>
-          )}
-        </div>
-      )}
-
       {/* Messages Scroll Area */}
       <div
         ref={scrollRef}
@@ -670,7 +598,7 @@ export default function ChatConversation({
       >
         <div className="text-center mb-4">
           <span className="text-[11px] font-medium text-ink-mute bg-paper/90 backdrop-blur-md px-3 py-1 rounded-full border border-paper-line">
-            Text is end-to-end encrypted after key verification. Attachments and calls are not.
+            Text is end-to-end encrypted. Attachments and calls are not.
           </span>
         </div>
 

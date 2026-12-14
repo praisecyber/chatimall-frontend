@@ -205,6 +205,12 @@ export function CallProvider({ children }: { children: ReactNode }) {
       video: type === 'video' ? { facingMode: facing.current } : false,
     });
 
+  const mediaHelp = (action: 'make' | 'answer', type: 'voice' | 'video') => {
+    const need = type === 'video' ? 'microphone and camera' : 'microphone';
+    const hint = 'On Windows, also allow it under Settings → Privacy → Microphone (and Camera) → "Let desktop apps access".';
+    return `Allow ${need} access to ${action} calls. ${hint}`;
+  };
+
   /* ---- public actions ---- */
   const startCall = async (peer: CallPeer, type: 'voice' | 'video') => {
     if (!userId || callRef.current.phase !== 'idle') return;
@@ -216,7 +222,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
     try {
       stream = await getMedia(type);
     } catch {
-      flash(`Allow microphone${type === 'video' ? ' and camera' : ''} access to make calls.`);
+      flash(mediaHelp('make', type));
       return;
     }
     localRef.current = stream;
@@ -257,7 +263,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       stream = await getMedia(c.type);
     } catch {
       await endCall(null, 'declined');
-      flash(`Allow microphone${c.type === 'video' ? ' and camera' : ''} access to answer calls.`);
+      flash(mediaHelp('answer', c.type));
       return;
     }
     localRef.current = stream;
