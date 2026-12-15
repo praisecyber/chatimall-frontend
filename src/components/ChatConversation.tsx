@@ -598,7 +598,7 @@ export default function ChatConversation({
       >
         <div className="text-center mb-4">
           <span className="text-[11px] font-medium text-ink-mute bg-paper/90 backdrop-blur-md px-3 py-1 rounded-full border border-paper-line">
-            Text is end-to-end encrypted. Attachments and calls are not.
+            Messages and calls are end-to-end encrypted.
           </span>
         </div>
 
