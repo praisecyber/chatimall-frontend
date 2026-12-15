@@ -135,10 +135,11 @@ export async function fetchMessages(conversationId: string): Promise<DbMessage[]
 }
 
 export async function sendText(conversationId: string, body: string, peer?: { userId?: string; publicKey?: JsonWebKey | null }): Promise<DbMessage> {
-  const resolvedPeer = peer?.userId && peer.publicKey
-    ? peer
-    : await api<{ user_id: string; public_key: JsonWebKey | null }>(`/api/chats/${conversationId}/encryption-key`)
-      .then((result) => ({ userId: result.user_id, publicKey: result.public_key }));
+  // Always fetch the contact's current key bundle: they may have signed in on more devices since
+  // this chat was opened, and a stale single key would leave the message unreadable on those.
+  const resolvedPeer = await api<{ user_id: string; public_key: JsonWebKey | null }>(`/api/chats/${conversationId}/encryption-key`)
+    .then((result) => ({ userId: result.user_id, publicKey: result.public_key }))
+    .catch(() => (peer?.userId && peer.publicKey ? peer : null));
   const encrypted = await encryptTextForPeer(
     body,
     resolvedPeer?.publicKey ?? null,
@@ -167,15 +168,18 @@ export async function sendMedia(opts: {
   // encryption off for that chat elsewhere in settings. There is no per-message, automatic, or
   // silent downgrade of encryption for any reason, including someone else's translation
   // preference. A chat's encryption state is the sender's own, deliberate choice, never inferred.
-  let keyInfo: { user_id: string; public_key: JsonWebKey | null } | null = null;
-  if (!opts.peer?.userId || !opts.peer?.publicKey) {
-    keyInfo = await api<{ user_id: string; public_key: JsonWebKey | null }>(
-      `/api/chats/${opts.conversationId}/encryption-key`
-    );
+  // Always fetch the contact's current key bundle (same reason as sendText: multi-device).
+  const keyInfo = await api<{ user_id: string; public_key: JsonWebKey | null }>(
+    `/api/chats/${opts.conversationId}/encryption-key`
+  ).catch(() => null);
+  const resolvedPeer = keyInfo
+    ? { userId: keyInfo.user_id, publicKey: keyInfo.public_key }
+    : opts.peer?.userId && opts.peer.publicKey
+      ? { userId: opts.peer.userId, publicKey: opts.peer.publicKey }
+      : null;
+  if (!resolvedPeer?.userId || !resolvedPeer.publicKey) {
+    throw new Error('This contact has not published an encryption key yet.');
   }
-  const resolvedPeer = opts.peer?.userId && opts.peer.publicKey
-    ? opts.peer
-    : { userId: keyInfo!.user_id, publicKey: keyInfo!.public_key };
 
   const encrypted = await encryptMediaForPeer(
     await opts.blob.arrayBuffer(),

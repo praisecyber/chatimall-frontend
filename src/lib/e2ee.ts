@@ -36,6 +36,106 @@ const keyId = async (publicKey: JsonWebKey): Promise<string> => {
 
 const peerKeyStorageId = (userId: string): string => `chatimall.peer-key.${userId}`;
 
+const DEVICE_ID_STORAGE_KEY = 'chatimall_e2ee_device_id';
+
+interface DeviceKeyEntry {
+    id: string;
+    jwk: JsonWebKey;
+}
+
+const isPublicJwk = (value: unknown): value is JsonWebKey => {
+    const jwk = value as JsonWebKey | null;
+    return !!jwk && typeof jwk === 'object'
+        && jwk.kty === 'EC' && jwk.crv === 'P-256'
+        && typeof jwk.x === 'string' && typeof jwk.y === 'string';
+};
+
+/**
+ * An account publishes one key per signed-in device. Older builds published a bare key, so the
+ * stored value is either that single JWK or a bundle `{ ...jwk, devices: [{ id, jwk }] }`. This
+ * flattens any of those shapes into the list of keys a message must be encrypted for.
+ */
+export function normalizePublicKeys(input: unknown): JsonWebKey[] {
+    const keys: JsonWebKey[] = [];
+    const visit = (value: unknown): void => {
+        if (Array.isArray(value)) {
+            value.forEach(visit);
+            return;
+        }
+        if (!value || typeof value !== 'object') return;
+        const devices = (value as { devices?: unknown }).devices;
+        if (Array.isArray(devices)) {
+            devices.forEach(visit);
+            return;
+        }
+        const wrapped = (value as { jwk?: unknown }).jwk;
+        if (wrapped !== undefined) {
+            visit(wrapped);
+            return;
+        }
+        if (isPublicJwk(value)) keys.push(value);
+    };
+    visit(input);
+    return keys;
+}
+
+/** Reads the device entries already published on an account so a re-publish never drops one. */
+function readDeviceKeyEntries(input: unknown): DeviceKeyEntry[] {
+    const devices = input && typeof input === 'object' && !Array.isArray(input)
+        ? (input as { devices?: unknown }).devices
+        : undefined;
+    if (Array.isArray(devices)) {
+        return devices.flatMap((entry) => {
+            const jwk = (entry as { jwk?: unknown } | null)?.jwk;
+            if (!isPublicJwk(jwk)) return [];
+            const id = (entry as { id?: unknown } | null)?.id;
+            return [{ id: typeof id === 'string' && id ? id : 'legacy', jwk }];
+        });
+    }
+    return isPublicJwk(input) ? [{ id: 'legacy', jwk: input }] : [];
+}
+
+/** A stable id for this install, so re-publishing replaces this device's key instead of piling up. */
+function currentDeviceId(): string {
+    try {
+        const existing = localStorage.getItem(DEVICE_ID_STORAGE_KEY);
+        if (existing) return existing;
+        const created = crypto.randomUUID();
+        localStorage.setItem(DEVICE_ID_STORAGE_KEY, created);
+        return created;
+    } catch {
+        return 'device';
+    }
+}
+
+/**
+ * Every published key of *this* account, so a message stays readable on all of your own signed-in
+ * devices, not only the one it was sent from. Falls back to the local key if the lookup fails.
+ */
+async function ownDeviceKeys(localPublicKey: JsonWebKey): Promise<JsonWebKey[]> {
+    const keys: JsonWebKey[] = [localPublicKey];
+    try {
+        const me = await api<{ public_key?: unknown }>('/api/me');
+        for (const key of normalizePublicKeys(me.public_key ?? null)) {
+            if (!keys.some((existing) => existing.x === key.x && existing.y === key.y)) keys.push(key);
+        }
+    } catch {
+        // offline: the local key still lets this device read the messages it sends
+    }
+    return keys;
+}
+
+/** One box per distinct key — a key repeated across recipients would otherwise be wrapped twice. */
+function dedupeKeys(keys: JsonWebKey[]): JsonWebKey[] {
+    const seen = new Set<string>();
+    return keys.filter((key) => {
+        const id = `${key.x}:${key.y}`;
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return true;
+    });
+}
+
 export async function getPeerKeyStatus(userId: string, publicKey: JsonWebKey): Promise<{ fingerprint: string; trusted: boolean }> {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${publicKey.crv}:${publicKey.x}:${publicKey.y}`));
     const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -100,7 +200,7 @@ export async function restoreDeviceKeyPair(record: KeyPairRecord): Promise<void>
     await importEcdhKey(record.privateKeyJwk);
     await importEcdhKey(record.publicKeyJwk);
     await secureSetItem(KEY_PAIR_STORAGE_KEY, JSON.stringify(record));
-    await api('/api/me', { method: 'PATCH', body: { public_key: record.publicKeyJwk } });
+    await publishPublicKey();
 }
 
 export async function exportPublicKey(): Promise<JsonWebKey> {
@@ -111,8 +211,22 @@ export async function exportPublicKey(): Promise<JsonWebKey> {
 export async function publishPublicKey(): Promise<JsonWebKey | null> {
     if (!window.crypto || !window.crypto.subtle) return null;
     const publicKey = await exportPublicKey();
-    const res = await api<{ public_key: JsonWebKey | null }>('/api/me', { method: 'PATCH', body: { public_key: publicKey } });
-    return res.public_key ?? publicKey;
+    // The account keeps one key per signed-in device. Reading what the server already holds and
+    // merging means a newly signed-in device adds its key without evicting the other devices'.
+    let devices: DeviceKeyEntry[] = [];
+    try {
+        const me = await api<{ public_key?: unknown }>('/api/me');
+        devices = readDeviceKeyEntries(me.public_key ?? null);
+    } catch {
+        // first publish, or offline: start from an empty bundle
+    }
+    const id = currentDeviceId();
+    const bundle = {
+        ...publicKey,
+        devices: [...devices.filter((entry) => entry.id !== id), { id, jwk: publicKey }],
+    };
+    const res = await api<{ public_key: JsonWebKey | null }>('/api/me', { method: 'PATCH', body: { public_key: bundle } });
+    return res.public_key ?? bundle;
 }
 
 export async function encryptTextForPeer(
@@ -150,7 +264,10 @@ export async function encryptTextForRecipients(
         contentKey,
         new TextEncoder().encode(plainText)
     );
-    const targets = [...recipients.map((recipient) => recipient.publicKey!), senderPublicKey];
+    // One box per device key: every key of every recipient, plus every key of our own account so
+    // the message stays readable on our other signed-in devices (WhatsApp-style multi-device).
+    const recipientKeys = recipients.flatMap((recipient) => normalizePublicKeys(recipient.publicKey));
+    const targets = dedupeKeys([...recipientKeys, ...await ownDeviceKeys(senderPublicKey)]);
     const boxes = await Promise.all(targets.map(async (recipientJwk) => {
         const recipientKey = await importEcdhKey(recipientJwk);
         const ephemeralPair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']);
@@ -207,7 +324,9 @@ export async function encryptMediaForRecipients(
         contentKey,
         plainBytes
     );
-    const boxes = await Promise.all([...recipients.map((recipient) => recipient.publicKey!), senderPublicKey].map(async (recipientJwk) => {
+    const recipientKeys = recipients.flatMap((recipient) => normalizePublicKeys(recipient.publicKey));
+    const targets = dedupeKeys([...recipientKeys, ...await ownDeviceKeys(senderPublicKey)]);
+    const boxes = await Promise.all(targets.map(async (recipientJwk) => {
         const recipientKey = await importEcdhKey(recipientJwk);
         const ephemeralPair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']);
         const wrappingKey = await crypto.subtle.deriveKey(
