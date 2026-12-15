@@ -26,6 +26,20 @@ function grantMediaPermissions(session) {
   ));
 }
 
+// Video sites the Watch tab opens. Those load in a dedicated in-app window so people can
+// browse TikTok / YouTube without leaving Chatimall — every other external link keeps
+// opening in the system browser.
+const WATCH_HOSTS = ['tiktok.com', 'youtube.com', 'youtu.be', 'youtube-nocookie.com'];
+
+function isWatchUrl(rawUrl) {
+  try {
+    const host = new URL(rawUrl).hostname.replace(/^www\./, '').replace(/^m\./, '');
+    return WATCH_HOSTS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+  } catch {
+    return false;
+  }
+}
+
 function openExternalUrl(rawUrl) {
   let url;
   try {
@@ -62,6 +76,19 @@ async function createWindow() {
   });
 
   window.webContents.setWindowOpenHandler(({ url }) => {
+    if (isWatchUrl(url)) {
+      // An in-app window the user can close, rather than kicking them to the OS browser.
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          width: 1100,
+          height: 800,
+          autoHideMenuBar: true,
+          backgroundColor: '#000000',
+          webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+        },
+      };
+    }
     openExternalUrl(url);
     return { action: 'deny' };
   });
