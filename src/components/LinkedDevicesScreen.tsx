@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { Camera, ChevronRight, Link2, Monitor, Smartphone, Unlink } from 'lucide-react';
 import type { IScannerControls } from '@zxing/browser';
 import { api, setToken } from '@/lib/http';
-import { isNative } from '@/lib/native';
+import { isNative, thisDevice } from '@/lib/native';
 
 interface LinkedDevice {
   id: string;
@@ -37,20 +37,6 @@ function parseLinkCode(value: string): { link_id: string; secret: string } {
     throw new Error('That QR code is invalid or incomplete.');
   }
   return { link_id, secret };
-}
-
-function deviceName(): string {
-  if (isNative()) return 'Android device';
-  const browser = /Edg\//.test(navigator.userAgent)
-    ? 'Edge'
-    : /Firefox\//.test(navigator.userAgent)
-      ? 'Firefox'
-      : /Chrome\//.test(navigator.userAgent)
-        ? 'Chrome'
-        : /Safari\//.test(navigator.userAgent)
-          ? 'Safari'
-          : 'Web browser';
-  return `${browser} on ${navigator.platform || 'computer'}`.slice(0, 80);
 }
 
 function formatDate(value: string): string {
@@ -103,7 +89,7 @@ export default function LinkedDevicesScreen({ onClose }: { onClose: () => void }
     try {
       const credentials = parseLinkCode(value);
       await api('/api/devices/link/approve', {
-        body: { ...credentials, name: deviceName() },
+        body: { ...credentials, name: thisDevice().name },
       });
       await loadDevices();
       setError('Device linked successfully.');
@@ -126,7 +112,7 @@ export default function LinkedDevicesScreen({ onClose }: { onClose: () => void }
     setError(null);
     try {
       await api('/api/devices/link/approve-code', {
-        body: { code: normalizedCode, name: deviceName() },
+        body: { code: normalizedCode, name: thisDevice().name },
       });
       setPairingCode('');
       await loadDevices();
@@ -239,7 +225,7 @@ export default function LinkedDevicesScreen({ onClose }: { onClose: () => void }
             </div>
             <button
               type="button"
-              disabled={approving || scanning || codeEntry || devices.length >= limit}
+              disabled={approving || scanning || codeEntry}
               onClick={() => void startScan()}
               className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -248,7 +234,7 @@ export default function LinkedDevicesScreen({ onClose }: { onClose: () => void }
             </button>
             <button
               type="button"
-              disabled={approving || devices.length >= limit}
+              disabled={approving}
               onClick={() => {
                 setCodeEntry((visible) => !visible);
                 setError(null);
@@ -286,9 +272,6 @@ export default function LinkedDevicesScreen({ onClose }: { onClose: () => void }
               <div className="mt-3 overflow-hidden rounded-xl bg-black">
                 <video ref={videoRef} className="aspect-video w-full object-cover" muted playsInline />
               </div>
-            )}
-            {devices.length >= limit && (
-              <p className="mt-2 text-xs text-ink-mute">You have reached the limit of {limit} linked devices. Unlink one to add another.</p>
             )}
           </div>
 
@@ -345,6 +328,8 @@ export default function LinkedDevicesScreen({ onClose }: { onClose: () => void }
             </p>
           )}
           <p className="text-xs leading-5 text-ink-faint">
+            Two computers and one phone can be signed in at the same time. Signing in on another one
+            signs the oldest device of that kind out, and an account keeps its {limit} most recent devices.
             QR codes expire after two minutes. You can unlink a device here at any time; its access is revoked immediately.
           </p>
         </div>

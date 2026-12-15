@@ -7,6 +7,25 @@ import { isNativeFirebaseReady } from '@/lib/remoteConfig';
 
 export const isNative = (): boolean => Capacitor.isNativePlatform();
 
+/**
+ * How this install identifies itself. The server counts an Android app as a phone and everything
+ * else — web and the desktop app — as a computer, which is what the sign-in limits are based on.
+ */
+export function thisDevice(): { platform: 'android' | 'web'; name: string } {
+  if (isNative()) return { platform: 'android', name: 'Android device' };
+  if (/Electron\//.test(navigator.userAgent)) return { platform: 'web', name: 'Chatimall for Windows' };
+  const browser = /Edg\//.test(navigator.userAgent)
+    ? 'Edge'
+    : /Firefox\//.test(navigator.userAgent)
+      ? 'Firefox'
+      : /Chrome\//.test(navigator.userAgent)
+        ? 'Chrome'
+        : /Safari\//.test(navigator.userAgent)
+          ? 'Safari'
+          : 'Web browser';
+  return { platform: 'web', name: `${browser} on ${navigator.platform || 'computer'}`.slice(0, 80) };
+}
+
 let currentToken: string | null = null;
 let currentUserId: string | null = null;
 let onNotificationOpen: (data: Record<string, string>) => void = () => { };

@@ -4,11 +4,18 @@ import { AuthContext, type AuthValue } from '@/lib/authContext';
 import { ApiError, api, assetUrl, getToken, setToken, setUnauthorizedHandler, storedUrl } from '@/lib/http';
 import { connectSocket, disconnectSocket } from '@/lib/socket';
 import { uploadFile } from '@/lib/api';
+import { thisDevice } from '@/lib/native';
 import { publishPublicKey } from '@/lib/e2ee';
 import { setAnalyticsUser, setAnalyticsUserProperties } from '@/lib/analytics';
 import type { DbProfile } from '@/types';
 
 const fixProfile = (p: DbProfile): DbProfile => ({ ...p, avatar_url: assetUrl(p.avatar_url) });
+
+/** Tells the server which device is signing in, so it can enforce the per-device sign-in limits. */
+const signInDevice = (): { platform: 'android' | 'web'; device_name: string } => {
+  const device = thisDevice();
+  return { platform: device.platform, device_name: device.name };
+};
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<DbProfile | null>(null);
@@ -63,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const verifyPhoneEmailOtp = useCallback(async (phone: string, email: string, code: string, pin?: string) => {
     const res = await api<{ token: string; user: DbProfile }>('/api/auth/otp/email/verify', {
-      body: { phone, email, code, ...(pin ? { pin } : {}) },
+      body: { phone, email, code, ...(pin ? { pin } : {}), ...signInDevice() },
     });
     setToken(res.token);
     setProfile(fixProfile(res.user));
@@ -83,7 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const verifyPhoneRecoveryOtp = useCallback(async (phone: string, code: string, pin?: string) => {
     const res = await api<{ token: string; user: DbProfile }>('/api/auth/phone/recovery/verify', {
-      body: { phone, code, ...(pin ? { pin } : {}) },
+      body: { phone, code, ...(pin ? { pin } : {}), ...signInDevice() },
     });
     setToken(res.token);
     setProfile(fixProfile(res.user));
@@ -101,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const verifyEmailOtp = useCallback(async (email: string, code: string, pin?: string) => {
     const res = await api<{ token: string; user: DbProfile }>('/api/auth/email/otp/verify', {
-      body: { email, code, ...(pin ? { pin } : {}) },
+      body: { email, code, ...(pin ? { pin } : {}), ...signInDevice() },
     });
     setToken(res.token);
     setProfile(fixProfile(res.user));
