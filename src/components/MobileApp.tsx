@@ -7,6 +7,7 @@ import {
   UsersRound,
   Store,
   Share2,
+  Tv,
   Settings,
   Shield,
   ShieldCheck,
@@ -31,6 +32,7 @@ import GroupChat from '@/components/GroupChat';
 import MarketplaceScreen from '@/components/MarketplaceScreen';
 import OrdersScreen from '@/components/OrdersScreen';
 import SocialScreen from '@/components/SocialScreen';
+import WatchScreen from '@/components/WatchScreen';
 import CallOverlay from '@/components/CallOverlay';
 import AdBanner from '@/components/AdBanner';
 import { trackScreen } from '@/lib/analytics';
@@ -55,6 +57,7 @@ const navItems: { id: Screen; icon: typeof MessageCircle; label: string }[] = [
   { id: 'groups', icon: UsersRound, label: 'Groups' },
   { id: 'market', icon: Store, label: 'Market' },
   { id: 'social', icon: Share2, label: 'Social' },
+  { id: 'watch', icon: Tv, label: 'Watch' },
   { id: 'settings', icon: Settings, label: 'Settings' },
 ];
 
@@ -250,6 +253,7 @@ export default function MobileApp({
             {screen === 'groups' && <GroupsScreen onOpenGroup={setActiveGroup} />}
             {screen === 'market' && <MarketplaceScreen onOpenChat={setActiveChat} onOpenOrders={() => setShowOrders(true)} />}
             {screen === 'social' && <SocialScreen />}
+            {screen === 'watch' && <WatchScreen />}
             {screen === 'settings' && (
               <SettingsScreen
                 activeWallpaper={activeWallpaper}
@@ -322,6 +326,7 @@ export default function MobileApp({
             {screen === 'groups' && <GroupsScreen onOpenGroup={setActiveGroup} />}
             {screen === 'market' && <MarketplaceScreen onOpenChat={setActiveChat} onOpenOrders={() => setShowOrders(true)} />}
             {screen === 'social' && <SocialScreen />}
+            {screen === 'watch' && <WatchScreen />}
             {screen === 'settings' && (
               <SettingsScreen
                 activeWallpaper={activeWallpaper}

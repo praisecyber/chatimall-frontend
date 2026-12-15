@@ -4,64 +4,15 @@ import type { WatchSession } from '@/types';
 import { connectSocket } from '@/lib/socket';
 import { fetchWatchSession, mapWatch, queueWatchVideo, sendWatchState, stopWatchTogether } from '@/lib/api';
 import type { WatchSessionDb } from '@/lib/api';
+import { mountPlayer, type PlayerController } from '@/lib/watchMedia';
 
 /**
  * Watch Together: one shared video per room, kept in step for everyone.
  *  - YouTube uses the official IFrame Player API (loaded on demand).
  *  - TikTok uses TikTok's official embed player, controlled with postMessage.
  * Both sit behind the same tiny controller ({ play, pause, seek, time }) so the sync logic is written once.
+ * The player plumbing itself lives in lib/watchMedia (shared with the private Watch screen).
  */
-
-interface Controller {
-  play: () => void;
-  pause: () => void;
-  seek: (secs: number) => void;
-  time: () => number;
-  destroy: () => void;
-}
-
-interface YTPlayer {
-  playVideo: () => void;
-  pauseVideo: () => void;
-  seekTo: (s: number, allowSeekAhead: boolean) => void;
-  getCurrentTime: () => number;
-  destroy: () => void;
-}
-interface YTApi {
-  Player: new (
-    el: HTMLElement,
-    opts: {
-      videoId: string;
-      playerVars?: Record<string, number>;
-      events?: { onReady?: () => void; onStateChange?: (e: { data: number }) => void };
-    }
-  ) => YTPlayer;
-}
-declare global {
-  interface Window {
-    YT?: YTApi;
-    onYouTubeIframeAPIReady?: () => void;
-  }
-}
-
-let ytLoading: Promise<YTApi> | null = null;
-function loadYouTubeApi(): Promise<YTApi> {
-  if (window.YT?.Player) return Promise.resolve(window.YT);
-  if (!ytLoading) {
-    ytLoading = new Promise<YTApi>((resolve, reject) => {
-      const prev = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = () => {
-        prev?.();
-        if (window.YT) resolve(window.YT);
-      };
-      const tag = document.createElement('script');
-      tag.src = 'https://www.youtube.com/iframe_api';
-      tag.onerror = () => reject(new Error('Could not load YouTube'));
-      document.head.appendChild(tag);
-    });
-  }
-  return ytLoading;
-}
 
 /** Estimate where the shared playhead is right now, from the last snapshot the server saved. */
 function livePosition(s: WatchSession): number {
@@ -84,14 +35,12 @@ export default function WatchTogether({ roomId, onClose }: Props) {
   const [ready, setReady] = useState(false);
 
   const hostRef = useRef<HTMLDivElement>(null);
-  const ctrlRef = useRef<Controller | null>(null);
+  const ctrlRef = useRef<PlayerController | null>(null);
   const sessionRef = useRef<WatchSession | null>(null);
   const remoteUntil = useRef(0); // while now < this, ignore player events — we caused them ourselves
-  const lastTime = useRef(0);
 
   sessionRef.current = session;
 
-  const applyingRemote = () => Date.now() < remoteUntil.current;
   const markRemote = () => {
     remoteUntil.current = Date.now() + 1200;
   };
@@ -144,92 +93,32 @@ export default function WatchTogether({ roomId, onClose }: Props) {
     const host = hostRef.current;
     const s = sessionRef.current;
     if (!host || !s) return;
-    host.innerHTML = '';
     let dead = false;
-    let poll: ReturnType<typeof setInterval> | null = null;
 
-    const onReady = (c: Controller) => {
-      if (dead) return;
-      ctrlRef.current = c;
-      setReady(true);
-      const start = livePosition(s);
-      markRemote();
-      if (start > 1) c.seek(start);
-      // Browsers on phones refuse to start with sound until someone taps once.
-      setNeedsTap(true);
-    };
-
-    if (s.platform === 'youtube') {
-      const mount = document.createElement('div');
-      host.appendChild(mount);
-      loadYouTubeApi()
-        .then((YT) => {
-          if (dead) return;
-          const player = new YT.Player(mount, {
-            videoId: s.videoId,
-            playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
-            events: {
-              onReady: () =>
-                onReady({
-                  play: () => player.playVideo(),
-                  pause: () => player.pauseVideo(),
-                  seek: (t) => player.seekTo(t, true),
-                  time: () => player.getCurrentTime(),
-                  destroy: () => player.destroy(),
-                }),
-              onStateChange: (e) => {
-                if (applyingRemote()) return;
-                // 1 = playing, 2 = paused
-                if (e.data === 1) broadcast(true, player.getCurrentTime());
-                else if (e.data === 2) broadcast(false, player.getCurrentTime());
-              },
-            },
-          });
-          // YouTube has no "seeked" event, so notice a sudden jump in the playhead instead.
-          poll = setInterval(() => {
-            const t = player.getCurrentTime?.();
-            if (typeof t !== 'number') return;
-            if (!applyingRemote() && Math.abs(t - lastTime.current) > 2.5) broadcast(true, t);
-            lastTime.current = t;
-          }, 1000);
-        })
-        .catch(() => setError('Could not load the YouTube player.'));
-    } else {
-      const iframe = document.createElement('iframe');
-      iframe.src = `https://www.tiktok.com/player/v1/${s.videoId}?controls=1&progress_bar=1&play_button=1&fullscreen_button=1`;
-      iframe.allow = 'fullscreen; autoplay';
-      iframe.className = 'w-full h-full border-0';
-      host.appendChild(iframe);
-      let current = 0;
-      const send = (type: string, value?: number) =>
-        iframe.contentWindow?.postMessage({ 'x-tiktok-player': true, type, ...(value !== undefined ? { value } : {}) }, '*');
-      const onMsg = (ev: MessageEvent) => {
-        if (ev.source !== iframe.contentWindow) return;
-        const d = ev.data as { 'x-tiktok-player'?: boolean; type?: string; value?: unknown } | null;
-        if (!d || !d['x-tiktok-player']) return;
-        if (d.type === 'onPlayerReady') {
-          onReady({
-            play: () => send('play'),
-            pause: () => send('pause'),
-            seek: (t) => send('seekTo', t),
-            time: () => current,
-            destroy: () => window.removeEventListener('message', onMsg),
-          });
-        } else if (d.type === 'onCurrentTime') {
-          const v = d.value as { currentTime?: number } | number;
-          current = typeof v === 'number' ? v : v?.currentTime ?? current;
-        } else if (d.type === 'onStateChange' && !applyingRemote()) {
-          if (d.value === 1) broadcast(true, current);
-          else if (d.value === 2) broadcast(false, current);
-        }
-      };
-      window.addEventListener('message', onMsg);
-    }
+    const cleanup = mountPlayer({
+      host,
+      platform: s.platform,
+      videoId: s.videoId,
+      onReady: (c) => {
+        if (dead) return;
+        ctrlRef.current = c;
+        setReady(true);
+        const start = livePosition(s);
+        markRemote();
+        if (start > 1) c.seek(start);
+        // Browsers on phones refuse to start with sound until someone taps once.
+        setNeedsTap(true);
+      },
+      onError: (message) => setError(message),
+      onLocalChange: (playing, position) => {
+        if (Date.now() < remoteUntil.current) return; // we caused this ourselves
+        broadcast(playing, position);
+      },
+    });
 
     return () => {
       dead = true;
-      if (poll) clearInterval(poll);
-      ctrlRef.current?.destroy();
+      cleanup();
       ctrlRef.current = null;
     };
   }, [videoKey, broadcast]);

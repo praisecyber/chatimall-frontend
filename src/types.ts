@@ -1,4 +1,4 @@
-export type Screen = 'chats' | 'status' | 'calls' | 'channels' | 'groups' | 'market' | 'social' | 'settings' | 'admin';
+export type Screen = 'chats' | 'status' | 'calls' | 'channels' | 'groups' | 'market' | 'social' | 'watch' | 'settings' | 'admin';
 
 /** ---- Social network (one post, many platforms) ---- */
 export type SocialPlatformId = 'x' | 'facebook' | 'instagram' | 'tiktok' | 'linkedin' | 'youtube' | 'whatsapp';
