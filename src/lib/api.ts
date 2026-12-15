@@ -380,6 +380,7 @@ export async function fetchCalls(): Promise<Call[]> {
     type: c.type,
     direction: c.direction,
     duration: c.duration_secs ? formatDuration(c.duration_secs) : undefined,
+    createdAt: c.created_at,
   }));
 }
 

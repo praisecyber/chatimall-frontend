@@ -63,12 +63,14 @@ export interface Message {
   time: string;
   sent: boolean;
   status: 'sent' | 'delivered' | 'read';
-  type?: 'text' | 'image' | 'voice' | 'video' | 'file';
+  type?: 'text' | 'image' | 'voice' | 'video' | 'file' | 'call';
   audioDuration?: string;
   audioBars?: number[];
   /** real-backend fields */
   mediaUrl?: string | null;
   createdAt?: string;
+  /** present only when type === 'call' */
+  call?: { callType: 'voice' | 'video'; direction: 'incoming' | 'outgoing' | 'missed'; duration?: string };
   /** voice-note translation (only meaningful when type === 'voice') */
   translationStatus?: 'none' | 'pending' | 'ready' | 'failed';
 }
@@ -202,6 +204,8 @@ export interface Call {
   type: 'voice' | 'video';
   direction: 'incoming' | 'outgoing' | 'missed';
   duration?: string;
+  /** raw ISO timestamp, used to place the call in the chat timeline */
+  createdAt: string;
 }
 
 export interface Channel {

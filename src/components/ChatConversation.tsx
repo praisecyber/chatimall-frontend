@@ -21,12 +21,15 @@ import {
   Loader2,
   Sparkles,
   Volume2,
+  PhoneMissed,
+  ArrowDownLeft,
+  ArrowUpRight,
 } from 'lucide-react';
-import type { Chat, DbMessage, Message, SettingsPreferences } from '@/types';
+import type { Call, Chat, DbMessage, Message, SettingsPreferences } from '@/types';
 import { api } from '@/lib/http';
 import { connectSocket } from '@/lib/socket';
 import { useAuth } from '@/lib/authContext';
-import { fetchMessages, fetchPeerReadAt, fetchStarredMessages, fetchVoiceTranslation, mapMessage, markRead, sendMedia, sendText, setConversationArchived, setMessageStarred } from '@/lib/api';
+import { fetchCalls, fetchMessages, fetchPeerReadAt, fetchStarredMessages, fetchVoiceTranslation, mapMessage, markRead, sendMedia, sendText, setConversationArchived, setMessageStarred } from '@/lib/api';
 import { decryptMediaUrl, decryptMessageBody } from '@/lib/e2ee';
 import { formatClock, formatDuration } from '@/lib/format';
 import { translateAudioWithGemini, speakTranslatedSpeech } from '@/lib/geminiVoiceTranslation';
@@ -114,6 +117,7 @@ export default function ChatConversation({
 }: ChatConversationProps) {
   const { userId } = useAuth();
   const [rows, setRows] = useState<DbMessage[]>([]);
+  const [calls, setCalls] = useState<Call[]>([]);
   const [peerReadAt, setPeerReadAt] = useState<string | null>(null);
   const [peerTyping, setPeerTyping] = useState(false);
   const [loadingMsgs, setLoadingMsgs] = useState(true);
@@ -224,6 +228,7 @@ export default function ChatConversation({
     if (!userId) return;
     let cancelled = false;
     setRows([]);
+    setCalls([]);
     setPeerReadAt(null);
     setPeerTyping(false);
     setLoadingMsgs(true);
@@ -251,7 +256,19 @@ export default function ChatConversation({
       }
       if (!cancelled) setLoadingMsgs(false);
     };
+
+    // Calls live in their own collection, so pull this peer's history and splice it into the chat.
+    const loadCalls = async () => {
+      try {
+        const all = await fetchCalls();
+        if (!cancelled) setCalls(all.filter((c) => c.otherUserId === chat.otherUserId));
+      } catch {
+        // call history is best-effort — never block the conversation on it
+      }
+    };
+
     void load();
+    void loadCalls();
 
     const socket = connectSocket();
     const onMessage = async (raw: DbMessage) => {
@@ -273,11 +290,17 @@ export default function ChatConversation({
       if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
       typingTimerRef.current = setTimeout(() => setPeerTyping(false), 3000);
     };
-    const onReconnect = () => void load(); // catch up on anything missed while offline
+    const onCallLog = () => void loadCalls();
+    // catch up on anything missed while offline
+    const onReconnect = () => {
+      void load();
+      void loadCalls();
+    };
 
     socket.on('message:new', onMessage);
     socket.on('chat:read', onRead);
     socket.on('typing', onTyping);
+    socket.on('call:log', onCallLog);
     socket.on('connect', onReconnect);
 
     return () => {
@@ -286,9 +309,10 @@ export default function ChatConversation({
       socket.off('message:new', onMessage);
       socket.off('chat:read', onRead);
       socket.off('typing', onTyping);
+      socket.off('call:log', onCallLog);
       socket.off('connect', onReconnect);
     };
-  }, [chat.id, userId, addRow, decodeIncomingMessage]);
+  }, [chat.id, chat.otherUserId, userId, addRow, decodeIncomingMessage]);
 
   // Report the open chat and pace the message-interval interstitial.
   useEffect(() => {
@@ -300,27 +324,36 @@ export default function ChatConversation({
   }, [chat.id]);
 
   // ---- UI messages derived from DB rows ----
-  const messages: Message[] = useMemo(
-    () =>
-      rows.map((r) => {
-        const sent = r.sender_id === userId;
-        const read = sent && peerReadAt !== null && new Date(r.created_at) <= new Date(peerReadAt);
-        return {
-          id: r.id,
-          text: r.body,
-          time: formatClock(r.created_at),
-          sent,
-          status: read ? 'read' : 'sent',
-          type: r.type,
-          mediaUrl: r.media_url,
-          createdAt: r.created_at,
-          audioDuration: r.duration_secs != null ? formatDuration(r.duration_secs) : undefined,
-          audioBars: r.type === 'voice' ? barsFor(r.id) : undefined,
-          translationStatus: r.translation_status,
-        } satisfies Message;
-      }),
-    [rows, userId, peerReadAt]
-  );
+  const messages: Message[] = useMemo(() => {
+    const fromRows: Message[] = rows.map((r) => {
+      const sent = r.sender_id === userId;
+      const read = sent && peerReadAt !== null && new Date(r.created_at) <= new Date(peerReadAt);
+      return {
+        id: r.id,
+        text: r.body,
+        time: formatClock(r.created_at),
+        sent,
+        status: read ? 'read' : 'sent',
+        type: r.type,
+        mediaUrl: r.media_url,
+        createdAt: r.created_at,
+        audioDuration: r.duration_secs != null ? formatDuration(r.duration_secs) : undefined,
+        audioBars: r.type === 'voice' ? barsFor(r.id) : undefined,
+        translationStatus: r.translation_status,
+      } satisfies Message;
+    });
+    const fromCalls: Message[] = calls.map((c) => ({
+      id: `call-${c.id}`,
+      text: '',
+      time: formatClock(c.createdAt),
+      sent: c.direction === 'outgoing',
+      status: 'read',
+      type: 'call',
+      createdAt: c.createdAt,
+      call: { callType: c.type, direction: c.direction, duration: c.duration },
+    }));
+    return [...fromRows, ...fromCalls].sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
+  }, [rows, calls, userId, peerReadAt]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
@@ -612,6 +645,24 @@ export default function ChatConversation({
         )}
 
         {messages.map((msg) => {
+          if (msg.type === 'call' && msg.call) {
+            const { callType, direction, duration } = msg.call;
+            const DirIcon = direction === 'incoming' ? ArrowDownLeft : direction === 'outgoing' ? ArrowUpRight : PhoneMissed;
+            const dirColor = direction === 'missed' ? 'text-rose-600' : direction === 'incoming' ? 'text-brand-600' : 'text-sky-600';
+            const label = direction === 'missed'
+              ? `Missed ${callType} call`
+              : `${direction === 'outgoing' ? 'Outgoing' : 'Incoming'} ${callType} call`;
+            return (
+              <div key={msg.id} className="flex justify-center">
+                <div className="inline-flex items-center gap-1.5 max-w-[85%] px-3 py-1.5 rounded-full bg-paper/90 backdrop-blur-md border border-paper-line shadow-sm text-[11px] text-ink-mute">
+                  <DirIcon className={`w-3.5 h-3.5 shrink-0 ${dirColor}`} />
+                  <span className={`font-medium truncate ${direction === 'missed' ? 'text-rose-600' : 'text-ink'}`}>{label}</span>
+                  {duration && <span className="text-ink-faint">· {duration}</span>}
+                  <span className="text-ink-faint">· {msg.time}</span>
+                </div>
+              </div>
+            );
+          }
           const isVoice = msg.type === 'voice';
           const isPlaying = playingVoiceId === msg.id;
 
