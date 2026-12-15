@@ -34,6 +34,16 @@ export function formatChatTime(iso: string): string {
   return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
 }
 
+/** Exact date and time, e.g. "12 Dec 2026, 3:45:07 PM". Used where a precise timestamp is required. */
+export function formatFullDateTime(iso?: string | null): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const date = d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  return `${date}, ${time}`;
+}
+
 export function formatDuration(secs: number): string {
   const m = Math.floor(secs / 60);
   const s = Math.max(0, Math.round(secs % 60));

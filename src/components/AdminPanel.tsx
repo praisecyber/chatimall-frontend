@@ -77,7 +77,7 @@ import type {
   AdminSystemSettings,
   AdminUserActivity,
 } from '@/types';
-import { formatChatTime } from '@/lib/format';
+import { formatChatTime, formatFullDateTime } from '@/lib/format';
 import CountryFlag from '@/components/CountryFlag';
 import ReleaseCenter from '@/components/ReleaseCenter';
 
@@ -1058,7 +1058,7 @@ export default function AdminPanel({ onBack }: AdminPanelProps) {
             Registered
           </span>
           <span className="text-[11px] font-semibold text-ink bg-paper border border-paper-line px-2 py-0.5 rounded-md truncate">
-            {formatChatTime(selectedUser.created_at)}
+            {formatFullDateTime(selectedUser.created_at)}
           </span>
         </div>
 
@@ -1536,6 +1536,11 @@ export default function AdminPanel({ onBack }: AdminPanelProps) {
 
                         <div className="text-[11px] text-ink-mute font-mono truncate">{u.phone || u.email || 'No contact'}</div>
 
+                        <div className="text-[10px] text-ink-mute flex items-center gap-1 mt-0.5 truncate">
+                          <Calendar className="w-3 h-3 shrink-0 text-brand-600" />
+                          <span className="truncate">Joined {formatFullDateTime(u.created_at)}</span>
+                        </div>
+
                         <div className="flex items-center gap-1.5 mt-1.5">
                           <span
                             className={`text-[9px] px-1.5 py-0.5 rounded-md font-bold uppercase ${
@@ -1666,7 +1671,7 @@ export default function AdminPanel({ onBack }: AdminPanelProps) {
                   <div className="flex justify-center">
                     <div className="inline-flex items-center gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-brand-50 border border-brand-200 text-[10px] sm:text-[11px] font-semibold text-brand-800 shadow-xs">
                       <BrandMark size={14} />
-                      <span>Registered on Chatimall ({formatChatTime(selectedUser.created_at)})</span>
+                      <span>Registered on Chatimall ({formatFullDateTime(selectedUser.created_at)})</span>
                     </div>
                   </div>
 
