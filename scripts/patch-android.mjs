@@ -147,8 +147,8 @@ if (fs.existsSync(brandingDir) && fs.existsSync(resDir)) {
   const stylesFile = path.join(resDir, 'values', 'styles.xml');
   const splashStyle =
     `<style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@android:color/white</item>
-        <item name="windowSplashScreenBackground">@android:color/white</item>
+        <item name="android:background">@color/chatimall_splash_background</item>
+        <item name="windowSplashScreenBackground">@color/chatimall_splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/chatimall_transparent_splash</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>`;

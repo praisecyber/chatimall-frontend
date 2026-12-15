@@ -720,7 +720,7 @@ export function FullScreenSpinner() {
   const { appName, splashUrl } = useBranding();
 
   return (
-    <div role="status" aria-label={`Loading ${appName}`} className="fixed inset-0 bg-white">
+    <div role="status" aria-label={`Loading ${appName}`} className="fixed inset-0 bg-white dark:bg-[#070A08]">
       {splashUrl ? (
         <img src={splashUrl} alt="" className="block h-full w-full object-cover" />
       ) : (

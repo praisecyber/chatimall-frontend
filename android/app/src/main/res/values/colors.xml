@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Splash background in light mode: matches the in-app splash so the OS splash and the branded
+         splash read as one continuous screen instead of flashing a different colour. -->
+    <color name="chatimall_splash_background">#FFFFFF</color>
+</resources>

@@ -6,6 +6,10 @@
   <link rel="icon" type="image/svg+xml" href="/app-icon/chatimall-icon.svg" />
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070A08" />
+  <style>
+    #startup-splash { background: #FFFFFF; }
+    @media (prefers-color-scheme: dark) { #startup-splash { background: #070A08; } }
+  </style>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://accounts.google.com" />
@@ -78,7 +82,7 @@
       id="startup-splash"
       role="status"
       aria-label="Loading Chatimall"
-      style="position:fixed;inset:0;z-index:2147483647;background:#fff"
+      style="position:fixed;inset:0;z-index:2147483647"
     >
       <picture>
         <source media="(prefers-color-scheme: dark) and (min-aspect-ratio: 1/1)" srcset="/splash/splash-dark-wide.png" />
