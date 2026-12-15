@@ -193,7 +193,16 @@ const DEFAULT_SETTINGS: AdminSystemSettings = {
   fileSharingLimitMb: 50,
   voiceInputEnabled: true,
   callsEnabled: true,
-  systemWelcomeMessage: 'Welcome to Chatimall! Connect, chat, and trade securely.',
+  systemWelcomeMessage: `Welcome to Chatimall, {name}!
+
+I'm your Chatimall Assistant. Here is how to get started:
+- Chat one-to-one, end-to-end encrypted
+- Create a group or join a friend's
+- Follow channels to keep up with updates
+- Buy and sell in the Marketplace
+- Watch videos together in the Watch tab
+
+Reply here any time and I'll point you in the right direction.`,
   maintenanceMode: false,
   maintenanceNotice: 'Chatimall is currently undergoing scheduled maintenance.',
   bannedWords: ['scam', 'phishing', 'fraud', 'bank pin', 'bvn hack', 'ponzi'],
