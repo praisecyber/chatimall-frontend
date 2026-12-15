@@ -147,8 +147,11 @@ export async function trustPeerKey(userId: string, publicKey: JsonWebKey): Promi
     await secureSetItem(peerKeyStorageId(userId), await keyId(publicKey));
 }
 
-export async function ensureDeviceKeyPair(): Promise<CryptoKeyPair> {
-    const raw = await secureGetItem(KEY_PAIR_STORAGE_KEY);
+async function loadOrCreateDeviceKeyPair(): Promise<CryptoKeyPair> {
+    // Secure storage answers `null` for *any* failure, so one empty read does not prove this device
+    // has no key. Reading twice means a transient miss can never be mistaken for "no key" and
+    // overwrite the real one — which would orphan every message already encrypted for it.
+    const raw = (await secureGetItem(KEY_PAIR_STORAGE_KEY)) ?? (await secureGetItem(KEY_PAIR_STORAGE_KEY));
     if (raw) {
         try {
             const parsed = JSON.parse(raw) as KeyPairRecord;
@@ -168,6 +171,22 @@ export async function ensureDeviceKeyPair(): Promise<CryptoKeyPair> {
     };
     await secureSetItem(KEY_PAIR_STORAGE_KEY, JSON.stringify(record));
     return pair;
+}
+
+let deviceKeyPairPromise: Promise<CryptoKeyPair> | null = null;
+
+/**
+ * Single-flight: the auth bootstrap publishes the key while a chat may open at the same time.
+ * Without this, both callers could run the read-then-create sequence concurrently, mint two
+ * different key pairs, and the later write would overwrite the key the first messages were
+ * encrypted for — those messages then read "Unable to decrypt this message." forever.
+ */
+export function ensureDeviceKeyPair(): Promise<CryptoKeyPair> {
+    if (!deviceKeyPairPromise) {
+        deviceKeyPairPromise = loadOrCreateDeviceKeyPair();
+        deviceKeyPairPromise.catch(() => { deviceKeyPairPromise = null; });
+    }
+    return deviceKeyPairPromise;
 }
 
 export async function exportDeviceKeyPair(): Promise<KeyPairRecord> {
@@ -200,6 +219,7 @@ export async function restoreDeviceKeyPair(record: KeyPairRecord): Promise<void>
     await importEcdhKey(record.privateKeyJwk);
     await importEcdhKey(record.publicKeyJwk);
     await secureSetItem(KEY_PAIR_STORAGE_KEY, JSON.stringify(record));
+    deviceKeyPairPromise = null; // the restored key replaces whatever was cached for this session
     await publishPublicKey();
 }
 
