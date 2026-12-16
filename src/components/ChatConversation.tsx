@@ -390,7 +390,7 @@ export default function ChatConversation({
     setShowAttachmentMenu(false);
     setError(null);
     try {
-      addRow(await sendText(chat.id, body, { userId: chat.otherUserId, publicKey: chat.otherPublicKey ?? null }));
+      addRow(await sendText(chat.id, body, { userId: chat.otherUserId, publicKey: chat.otherPublicKey ?? null, isSupport: chat.otherIsSupport }));
       noteMessageSent();
     } catch (err) {
       setInput(body);
@@ -631,7 +631,9 @@ export default function ChatConversation({
       >
         <div className="text-center mb-4">
           <span className="text-[11px] font-medium text-ink-mute bg-paper/90 backdrop-blur-md px-3 py-1 rounded-full border border-paper-line">
-            Messages and calls are end-to-end encrypted.
+            {chat.otherIsSupport
+              ? 'Chatimall Support reads these messages to help you. Do not share passwords or codes.'
+              : 'Messages and calls are end-to-end encrypted.'}
           </span>
         </div>
 
@@ -971,14 +973,16 @@ export default function ChatConversation({
         </div>
       ) : (
         <div className="bg-paper px-3 pt-2 pb-4 flex items-end gap-2 flex-shrink-0 border-t border-paper-line z-20">
-          <button
-            onClick={() => setShowAttachmentMenu(!showAttachmentMenu)}
-            className={`p-2.5 rounded-full transition-colors flex-shrink-0 ${showAttachmentMenu ? 'bg-brand-600/10 text-brand-600' : 'hover:bg-brand-50 text-ink-mute'
-              }`}
-            title="Attach"
-          >
-            <Paperclip className="w-5 h-5" />
-          </button>
+          {!chat.otherIsSupport && (
+            <button
+              onClick={() => setShowAttachmentMenu(!showAttachmentMenu)}
+              className={`p-2.5 rounded-full transition-colors flex-shrink-0 ${showAttachmentMenu ? 'bg-brand-600/10 text-brand-600' : 'hover:bg-brand-50 text-ink-mute'
+                }`}
+              title="Attach"
+            >
+              <Paperclip className="w-5 h-5" />
+            </button>
+          )}
 
           <div className="flex-1 flex items-center bg-paper-mist rounded-3xl px-4 py-1 border border-paper-line focus-within:border-brand-600/30 transition-colors">
             <input
@@ -1002,7 +1006,7 @@ export default function ChatConversation({
             </button>
           </div>
 
-          {input.trim() ? (
+          {input.trim() || chat.otherIsSupport ? (
             <button
               onClick={() => void sendMessage()}
               className="w-11 h-11 rounded-full bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center flex-shrink-0 hover:scale-105 active:scale-95 transition-transform shadow-lift"
@@ -1011,7 +1015,7 @@ export default function ChatConversation({
               <Send className="w-5 h-5 text-white" />
             </button>
           ) : (
-            /* Microphone Voice Recording Button */
+            /* Microphone Voice Recording Button (text-only in the support chat) */
             <button
               onClick={() => void startRecording()}
               className="w-11 h-11 rounded-full bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center flex-shrink-0 hover:scale-105 active:scale-95 transition-transform shadow-lift"

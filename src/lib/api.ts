@@ -54,6 +54,7 @@ interface ChatRowDb {
   other_phone: string | null;
   other_avatar: string | null;
   other_public_key: JsonWebKey | null;
+  other_is_support: boolean;
   other_last_seen: string;
   last_message_at: string;
   last_message_preview: string;
@@ -68,6 +69,7 @@ export async function fetchChats(): Promise<Chat[]> {
       id: r.conversation_id,
       otherUserId: r.other_id,
       otherPublicKey: r.other_public_key ?? null,
+      otherIsSupport: r.other_is_support === true,
       phone: r.other_phone ?? undefined,
       name: display,
       avatar: assetUrl(r.other_avatar) || initialsAvatar(r.other_name, r.other_phone ?? ''),
@@ -134,7 +136,16 @@ export async function fetchMessages(conversationId: string): Promise<DbMessage[]
   return rows.map(mapMessage);
 }
 
-export async function sendText(conversationId: string, body: string, peer?: { userId?: string; publicKey?: JsonWebKey | null }): Promise<DbMessage> {
+export async function sendText(conversationId: string, body: string, peer?: { userId?: string; publicKey?: JsonWebKey | null; isSupport?: boolean }): Promise<DbMessage> {
+  // The 24/7 support chat is answered by the server, so it is deliberately sent unencrypted —
+  // the assistant has to be able to read the question. Every other chat stays end-to-end encrypted.
+  if (peer?.isSupport) {
+    return mapMessage(
+      await api<DbMessage>(`/api/chats/${conversationId}/messages`, {
+        body: { type: 'text', body, encrypted: false },
+      })
+    );
+  }
   // Always fetch the contact's current key bundle: they may have signed in on more devices since
   // this chat was opened, and a stale single key would leave the message unreadable on those.
   const resolvedPeer = await api<{ user_id: string; public_key: JsonWebKey | null }>(`/api/chats/${conversationId}/encryption-key`)

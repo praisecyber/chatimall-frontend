@@ -54,6 +54,8 @@ export interface Chat {
   /** real-backend fields (id === conversation id) */
   otherUserId?: string;
   otherPublicKey?: JsonWebKey | null;
+  /** true for the 24/7 support chat, which the server answers so it stays unencrypted */
+  otherIsSupport?: boolean;
   phone?: string;
 }
 

@@ -1,5 +1,6 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAI, getGenerativeModel } from 'firebase/ai';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { Capacitor } from '@capacitor/core';
 import type { GenerativeModel } from 'firebase/ai';
 
@@ -27,14 +28,39 @@ export const firebaseConfig = {
 // Initialize Firebase App
 export const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
+// Firebase AI Logic requires App Check. On the web build we attest with
+// reCAPTCHA Enterprise using the site key from the Firebase console; for local
+// development you can set VITE_FIREBASE_APPCHECK_DEBUG_TOKEN instead.
+let appCheckStarted = false;
+function ensureAppCheck(): void {
+  if (appCheckStarted) return;
+  appCheckStarted = true;
+
+  const debugToken = import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN;
+  if (debugToken) {
+    (globalThis as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string | boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN =
+      debugToken === 'true' ? true : debugToken;
+  }
+
+  const siteKey = import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY;
+  // reCAPTCHA Enterprise only applies to the web build; skip on native Android.
+  if (isNativeAndroid || !siteKey) return;
+
+  initializeAppCheck(firebaseApp, {
+    provider: new ReCaptchaEnterpriseProvider(siteKey),
+    isTokenAutoRefreshEnabled: true,
+  });
+}
+
 let geminiFlashModel: GenerativeModel | null = null;
 
 /** Create the optional AI service only when voice translation is requested. */
 export function getGeminiFlashModel(): GenerativeModel {
   if (!geminiFlashModel) {
+    ensureAppCheck();
     const firebaseAI = getAI(firebaseApp);
     geminiFlashModel = getGenerativeModel(firebaseAI, {
-      model: 'gemini-1.5-flash',
+      model: 'gemini-2.5-flash',
     });
   }
   return geminiFlashModel;
